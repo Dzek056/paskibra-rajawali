@@ -748,6 +748,16 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       <div id="memberNotice" class="message hidden"></div>
       <div class="card">
         <h3>Daftar Anggota dan Pendaftaran</h3>
+        <div class="row" style="margin-bottom:14px">
+          <input id="memberSearch" type="search" placeholder="Cari nama, username, atau NIA..." style="flex:2;min-width:190px">
+          <select id="memberStatusFilter" style="flex:1;min-width:145px">
+            <option value="all">Semua status</option>
+            <option value="approved">Aktif</option>
+            <option value="pending">Menunggu</option>
+            <option value="inactive">Nonaktif</option>
+            <option value="rejected">Ditolak</option>
+          </select>
+        </div>
         <div id="memberList"></div>
       </div>
     </section>
@@ -1627,63 +1637,88 @@ async function loadAttendanceSummary(){const {data,error}=await supabaseClient.r
 async function loadArchives(){const {data,error}=await supabaseClient.from('organization_archives').select('*').order('created_at',{ascending:false});if(error){$('archiveList').textContent=error.message;return;}$('archiveList').innerHTML=data?.length?data.map(x=>'<div class="list-item"><h3>'+escapeHTML(x.title)+'</h3><p>'+escapeHTML(x.description||'')+'</p><span class="badge">'+escapeHTML(x.category)+'</span>'+(x.file_url?'<p><a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka arsip</a></p>':'')+'</div>').join(''):'<div class="empty">Belum ada arsip.</div>';}
 $('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$('cancelArchive').onclick=()=>$('archiveFormCard').classList.add('hidden');
 $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
-async function loadMembers() {
-  if (!['pelatih','pembina'].includes(currentProfile.role)) return;
+let memberDirectoryCache = [];
 
-  const {data,error} = await supabaseClient
-    .from('profiles')
-    .select('id,full_name,username,whatsapp,angkatan,kelas,nia,role,status')
-    .order('created_at',{ascending:false});
+function renderMemberDirectory() {
+  const query = ($('memberSearch')?.value || '').trim().toLowerCase();
+  const status = $('memberStatusFilter')?.value || 'all';
+  const filtered = memberDirectoryCache.filter(m => {
+    const haystack = [m.full_name,m.username,m.nia,m.angkatan].join(' ').toLowerCase();
+    return (!query || haystack.includes(query)) && (status === 'all' || m.status === status);
+  });
 
-  if (error) {
-    $('memberList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  $('memberList').innerHTML = data?.length ? `
-    <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Nama</th><th>Angkatan</th><th>NIA</th>
-          <th>Jabatan</th><th>Status</th><th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-      ${data.map(m => `
+  $('memberList').innerHTML = filtered.length ? `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nama</th><th>Angkatan</th><th>NIA</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${filtered.map(m => `
         <tr>
           <td>${escapeHTML(m.full_name || '-')}<br><span class="muted">${escapeHTML(m.username || '')}</span></td>
           <td>${escapeHTML(m.angkatan || '-')}</td>
           <td>${escapeHTML(m.nia || '-')}</td>
           <td>${escapeHTML(roleLabel(m.role))}</td>
           <td>${statusBadge(m.status)}</td>
-          <td>
-            ${isCoach() && m.id !== currentUser.id ? `
-              <div class="actions">
-                ${m.status !== 'approved' ? `
-                  <button class="btn btn-success" onclick="reviewMember('${m.id}','approved','anggota')">Setujui</button>
-                  <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
-                `:''}
-                ${m.status === 'approved' ? `
-                  <select id="role-${m.id}" style="min-width:125px">
-                    <option value="anggota" ${m.role==='anggota'?'selected':''}>Anggota</option>
-                    <option value="ketua" ${m.role==='ketua'?'selected':''}>Ketua</option>
-                    <option value="wakil_ketua" ${m.role==='wakil_ketua'?'selected':''}>Wakil Ketua</option>
-                    <option value="pembina" ${m.role==='pembina'?'selected':''}>Pembina</option>
-                    <option value="pelatih" ${m.role==='pelatih'?'selected':''}>Pelatih</option>
-                  </select>
-                  <button class="btn" onclick="changeMemberRole('${m.id}')">Ubah</button>
-                `:''}
-              </div>
-            `:'-'}
+          <td>${isCoach() && m.id !== currentUser.id ? `
+            <div class="actions">
+              ${m.status === 'pending' ? `
+                <button class="btn btn-success" onclick="reviewMember('${m.id}','approved','anggota')">Setujui</button>
+                <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
+              `:''}
+              ${m.status === 'approved' ? `
+                <select id="role-${m.id}" style="min-width:125px">
+                  <option value="anggota" ${m.role==='anggota'?'selected':''}>Anggota</option>
+                  <option value="ketua" ${m.role==='ketua'?'selected':''}>Ketua</option>
+                  <option value="wakil_ketua" ${m.role==='wakil_ketua'?'selected':''}>Wakil Ketua</option>
+                  <option value="pembina" ${m.role==='pembina'?'selected':''}>Pembina</option>
+                  <option value="pelatih" ${m.role==='pelatih'?'selected':''}>Pelatih</option>
+                </select>
+                <button class="btn" onclick="changeMemberRole('${m.id}')">Ubah jabatan</button>
+                <button class="btn btn-danger" onclick="setMemberActive('${m.id}','inactive')">Nonaktifkan</button>
+              `:''}
+              ${m.status === 'inactive' ? `
+                <button class="btn btn-success" onclick="setMemberActive('${m.id}','approved')">Aktifkan kembali</button>
+              `:''}
+            </div>` : '-'}
           </td>
-        </tr>
-      `).join('')}
+        </tr>`).join('')}
       </tbody>
-    </table>
-    </div>
-  ` : '<div class="empty">Belum ada data anggota.</div>';
+    </table></div>
+    <p class="muted small">Menampilkan ${filtered.length} dari ${memberDirectoryCache.length} data anggota.</p>
+  ` : '<div class="empty">Tidak ada anggota yang cocok dengan pencarian atau filter.</div>';
 }
+
+async function loadMembers() {
+  if (!['pelatih','pembina'].includes(currentProfile?.role)) return;
+  $('memberList').innerHTML = '<div class="empty">Memuat data anggota...</div>';
+  const {data,error} = await supabaseClient
+    .from('profiles')
+    .select('id,full_name,username,angkatan,kelas,nia,role,status,created_at')
+    .order('created_at',{ascending:false});
+  if (error) {
+    $('memberList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+  memberDirectoryCache = data || [];
+  renderMemberDirectory();
+}
+
+$('memberSearch').addEventListener('input',renderMemberDirectory);
+$('memberStatusFilter').addEventListener('change',renderMemberDirectory);
+
+async function setMemberActive(id,nextStatus) {
+  if (!isCoach()) return alert('Hanya Pelatih yang dapat mengubah status anggota.');
+  if (id === currentUser.id) return alert('Status akun sendiri tidak dapat diubah dari sini.');
+  const deactivate = nextStatus === 'inactive';
+  const prompt = deactivate
+    ? 'Nonaktifkan anggota ini? Akun dan riwayatnya tetap tersimpan.'
+    : 'Aktifkan kembali anggota ini?';
+  if (!confirm(prompt)) return;
+  const rpc = deactivate ? 'deactivate_member' : 'reactivate_member';
+  const {error} = await supabaseClient.rpc(rpc,{target_user_id:id});
+  if (error) return alert('Gagal memperbarui status: '+error.message);
+  alert(deactivate ? 'Anggota berhasil dinonaktifkan.' : 'Anggota berhasil diaktifkan kembali.');
+  await loadMembers();
+}
+window.setMemberActive = setMemberActive;
 
 async function reviewMember(id,decision,role) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat melakukan persetujuan.');
