@@ -1062,16 +1062,29 @@ document.addEventListener('pointerdown', event => {
 $('topProfileBtn').addEventListener('click', () => showPage('profile'));
 
 let avatarPreviewUrl = null;
+let avatarPreviewReader = null;
 
-$('avatarInput').addEventListener('change', () => {
-  const file = $('avatarInput').files[0];
+function clearAvatarPreview() {
+  if (avatarPreviewReader && avatarPreviewReader.readyState === FileReader.LOADING) {
+    avatarPreviewReader.abort();
+  }
+  avatarPreviewReader = null;
   if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
   avatarPreviewUrl = null;
+  $('avatarPreview').removeAttribute('src');
   $('avatarPreviewWrap').hidden = true;
+}
+
+$('avatarInput').addEventListener('change', () => {
+  const file = $('avatarInput').files && $('avatarInput').files[0];
+  clearAvatarPreview();
   if (!file) return;
-  if (!file.type.startsWith('image/')) {
+
+  const looksLikeImage = (file.type && file.type.startsWith('image/')) ||
+    /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || '');
+  if (!looksLikeImage) {
     $('avatarInput').value = '';
-    alert('File harus berupa gambar.');
+    alert('Pilih file foto dengan format JPG, PNG, WEBP, atau gambar lain.');
     return;
   }
   if (file.size > 3*1024*1024) {
@@ -1079,17 +1092,32 @@ $('avatarInput').addEventListener('change', () => {
     alert('Ukuran foto maksimal 3 MB.');
     return;
   }
-  avatarPreviewUrl = URL.createObjectURL(file);
-  $('avatarPreview').src = avatarPreviewUrl;
-  $('avatarPreviewWrap').hidden = false;
+
+  const reader = new FileReader();
+  avatarPreviewReader = reader;
+  reader.onload = () => {
+    if (avatarPreviewReader !== reader) return;
+    const imageUrl = reader.result;
+    $('avatarPreview').onload = () => {
+      $('avatarPreviewWrap').hidden = false;
+      $('avatarPreviewWrap').style.display = 'block';
+    };
+    $('avatarPreview').onerror = () => {
+      clearAvatarPreview();
+      alert('Foto tidak dapat ditampilkan. Coba pilih foto JPG atau PNG.');
+    };
+    $('avatarPreview').src = imageUrl;
+  };
+  reader.onerror = () => {
+    clearAvatarPreview();
+    alert('Foto gagal dibaca. Silakan pilih ulang.');
+  };
+  reader.readAsDataURL(file);
 });
 
 $('cancelAvatarBtn').onclick = () => {
   $('avatarInput').value = '';
-  $('avatarPreview').removeAttribute('src');
-  $('avatarPreviewWrap').hidden = true;
-  if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-  avatarPreviewUrl = null;
+  clearAvatarPreview();
 };
 
 $('uploadAvatarBtn').onclick = async () => {
@@ -1124,10 +1152,7 @@ $('uploadAvatarBtn').onclick = async () => {
     currentProfile.avatar_url = data.publicUrl;
     renderProfile();
     $('avatarInput').value = '';
-    $('avatarPreview').removeAttribute('src');
-    $('avatarPreviewWrap').hidden = true;
-    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-    avatarPreviewUrl = null;
+    clearAvatarPreview();
     alert('Foto profil berhasil diperbarui.');
   } finally {
     button.disabled = false;
