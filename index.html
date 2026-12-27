@@ -398,6 +398,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
           </div>
           <button class="btn btn-block" type="submit">MASUK</button>
         </form>
+        <button id="resendConfirmationBtn" class="btn btn-block" type="button" style="margin-top:10px;background:transparent;border:1px solid var(--border);color:var(--text)">KIRIM ULANG EMAIL KONFIRMASI</button>
         <div class="auth-switch">
           Belum punya akun? <a id="showRegister">Daftar sekarang</a>
         </div>
@@ -903,6 +904,38 @@ $('showLogin').onclick = () => {
   $('loginPanel').classList.remove('hidden');
   clearMessage('loginMessage');
 };
+
+$('resendConfirmationBtn').addEventListener('click', async () => {
+  const email = $('loginEmail').value.trim();
+  if (!email) {
+    showMessage('loginMessage','Masukkan email akun terlebih dahulu.','error');
+    $('loginEmail').focus();
+    return;
+  }
+
+  const button = $('resendConfirmationBtn');
+  button.disabled = true;
+  button.textContent = 'MENGIRIM...';
+
+  try {
+    const { error } = await supabaseClient.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+
+    if (error) {
+      showMessage('loginMessage',error.message || 'Email konfirmasi belum berhasil dikirim ulang.','error');
+    } else {
+      showMessage('loginMessage','Permintaan konfirmasi dikirim. Periksa Inbox dan folder Spam.','success');
+    }
+  } catch (err) {
+    showMessage('loginMessage',err?.message || 'Terjadi kendala saat mengirim ulang email.','error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'KIRIM ULANG EMAIL KONFIRMASI';
+  }
+});
 
 $('loginForm').addEventListener('submit', async event => {
   event.preventDefault();
