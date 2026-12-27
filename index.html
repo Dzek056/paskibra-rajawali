@@ -672,7 +672,18 @@
           return;
         }
 
-        showNotice('loginNotice', 'Login berhasil. Dashboard akan diaktifkan pada tahap berikutnya.', 'success');
+       document.querySelector('.page').classList.add('hidden');
+
+document.getElementById('dashboard').classList.remove('hidden');
+
+document.getElementById('dashboardName').textContent =
+  profile.full_name || 'Anggota Rajawali';
+
+document.getElementById('dashboardRole').textContent =
+  (profile.role || 'anggota').toUpperCase();
+
+document.getElementById('summaryRole').textContent =
+  profile.role || 'Anggota';
       } catch (error) {
         showNotice('loginNotice', error.message || 'Terjadi kesalahan saat login.', 'error');
       } finally {
@@ -728,6 +739,18 @@
         button.textContent = 'KIRIM PENDAFTARAN';
       }
     });
+    async function logout() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert('Gagal keluar: ' + error.message);
+    return;
+  }
+
+  document.getElementById('dashboard').classList.add('hidden');
+  document.querySelector('.page').classList.remove('hidden');
+  showLogin();
+}
   </script>
 </body>
 </html>
