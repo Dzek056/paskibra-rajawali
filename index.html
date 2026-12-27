@@ -752,7 +752,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
 </section>
     <section id="page-notifications" class="page-section"><div class="section-head"><h2>Notifikasi</h2></div><div id="notificationAdminCard" class="card hidden"><h3>Kirim Notifikasi ke Semua Anggota</h3><form id="notificationForm"><div class="form-group"><label>Judul notifikasi</label><input id="notificationTitle" maxlength="120" required placeholder="Contoh: Informasi latihan"></div><div class="form-group"><label>Isi pesan</label><textarea id="notificationMessage" maxlength="2000" required placeholder="Tulis informasi untuk anggota..."></textarea></div><div class="form-group"><label>Jenis notifikasi</label><select id="notificationType"><option value="info">Informasi</option><option value="pengumuman">Pengumuman</option><option value="kegiatan">Kegiatan</option><option value="penting">Penting</option></select></div><div class="form-group"><label>Tautan tujuan (opsional)</label><input id="notificationUrl" type="url" placeholder="https://..."></div><button class="btn" id="sendNotificationBtn" type="submit">Kirim ke Semua Anggota</button><div id="notificationAdminMessage" class="message hidden"></div></form></div><div id="notificationList"></div></section>
     <section id="page-archives" class="page-section"><div class="section-head"><h2>Arsip Organisasi</h2><button id="addArchiveBtn" class="btn hidden">+ Tambah Arsip</button></div><div id="archiveFormCard" class="card hidden"><form id="archiveForm"><div class="form-group"><label>Judul</label><input id="archiveTitle" required></div><div class="form-group"><label>Keterangan</label><textarea id="archiveDescription"></textarea></div><div class="form-group"><label>Kategori</label><select id="archiveCategory"><option>Dokumen</option><option>Surat</option><option>Foto</option><option>Laporan</option></select></div><div class="form-group"><label>File</label><input id="archiveFile" type="file"></div><button class="btn">Simpan</button><button class="btn btn-secondary" type="button" id="cancelArchive">Batal</button></form></div><div id="archiveList"></div></section>
-    <section id="page-statistics" class="page-section"><div class="section-head"><h2>Statistik Keanggotaan</h2></div><div id="membershipStats" class="grid"></div></section>
+    <section id="page-statistics" class="page-section"><div class="section-head"><h2>Statistik Keanggotaan</h2></div><div id="membershipStats" class="grid"></div><div class="section-head" style="margin-top:24px"><h2>Statistik Absensi Anggota</h2><button class="btn btn-secondary" id="exportMemberAttendance" type="button">Unduh CSV</button></div><div class="card"><div id="memberAttendanceStats">Memuat statistik absensi...</div></div></section>
     <section id="page-attendanceReport" class="page-section"><div class="section-head"><h2>Rekapitulasi Absensi</h2><div class="actions"><button class="btn btn-secondary" id="exportAttendanceCsv" type="button">Unduh CSV</button><button class="btn" id="printAttendanceReport" type="button">Cetak / PDF</button></div></div><div id="attendanceTotals" class="grid"></div><div class="card"><div id="attendanceSummary"></div></div></section>
     <!-- DATA ANGGOTA -->
     <section id="page-members" class="page-section">
@@ -1080,7 +1080,7 @@ function showPage(page) {
   if (page === 'organization') loadOrganization();
   if (page === 'notifications') loadNotifications();
   if (page === 'archives') loadArchives();
-  if (page === 'statistics') loadMembershipStats();
+  if (page === 'statistics') { loadMembershipStats(); loadMemberAttendanceStats(); }
   if (page === 'attendanceReport') loadAttendanceSummary();
 }
 
@@ -1711,6 +1711,24 @@ $('notificationForm').addEventListener('submit',async e=>{
 });
 async function markNotificationRead(id){const {error}=await supabaseClient.rpc('mark_notification_read',{target_notification_id:id});if(error)return alert(error.message);loadNotifications();}
 window.markNotificationRead=markNotificationRead;
+let memberAttendanceCache=[];
+async function loadMemberAttendanceStats(){
+ const el=$('memberAttendanceStats');
+ if(!['pelatih','ketua','wakil_ketua'].includes(currentProfile?.role)){el.textContent='Statistik absensi anggota hanya dapat dilihat Pelatih, Ketua, dan Wakil Ketua.';$('exportMemberAttendance').classList.add('hidden');return;}
+ $('exportMemberAttendance').classList.remove('hidden');
+ el.textContent='Memuat statistik...';
+ const {data,error}=await supabaseClient.rpc('get_member_attendance_stats');
+ if(error){el.textContent='Statistik belum tersedia: '+error.message;return;}
+ memberAttendanceCache=data||[];
+ el.innerHTML=memberAttendanceCache.length?'<div class="table-wrap"><table><thead><tr><th>Nama anggota</th><th>Angkatan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Terlambat</th><th>Alpa</th><th>Total</th></tr></thead><tbody>'+memberAttendanceCache.map(x=>'<tr><td>'+escapeHTML(x.full_name)+'</td><td>'+escapeHTML(x.angkatan||'-')+'</td><td>'+Number(x.hadir||0)+'</td><td>'+Number(x.izin||0)+'</td><td>'+Number(x.sakit||0)+'</td><td>'+Number(x.terlambat||0)+'</td><td>'+Number(x.alpa||0)+'</td><td>'+Number(x.total_absensi||0)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada data absensi anggota.</div>';
+}
+$('exportMemberAttendance').addEventListener('click',()=>{
+ if(!memberAttendanceCache.length)return alert('Belum ada statistik untuk diunduh.');
+ const cols=['Nama anggota','Angkatan','Hadir','Izin','Sakit','Terlambat','Alpa','Total'];
+ const keys=['full_name','angkatan','hadir','izin','sakit','terlambat','alpa','total_absensi'];
+ const csv='\uFEFF'+[cols,...memberAttendanceCache.map(x=>keys.map(k=>x[k]??0))].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='statistik-absensi-anggota-rajawali.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
 async function loadMembershipStats(){const {data,error}=await supabaseClient.rpc('get_membership_stats');if(error){$('membershipStats').textContent=error.message;return;}const x=data?.[0];if(!x)return;$('membershipStats').innerHTML=[['Total anggota',x.total_members],['Disetujui',x.approved_members],['Menunggu',x.pending_members],['Nonaktif',x.inactive_members],['Ditolak',x.rejected_members]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');}
 let attendanceSummaryCache = [];
 function attendanceCell(value){return String(value??0).replace(/[\r\n]+/g,' ').trim();}
