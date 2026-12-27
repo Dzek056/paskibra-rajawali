@@ -246,6 +246,216 @@
       .form-heading h2 { font-size: 27px; }
       .brand-panel { min-height: 260px; }
     }
+    
+/* DASHBOARD PASKIBRA RAJAWALI */
+
+#dashboard {
+  min-height: 100vh;
+  background: #080808;
+  color: #fff;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.dashboard-sidebar {
+  width: 260px;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  padding: 25px 18px;
+  background: #101010;
+  border-right: 1px solid #292929;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #292929;
+}
+
+.dashboard-brand img {
+  width: 48px;
+  height: 55px;
+  object-fit: contain;
+}
+
+.dashboard-brand strong,
+.dashboard-brand span {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+}
+
+.dashboard-brand span {
+  color: #ed294b;
+  margin-top: 4px;
+}
+
+.sidebar-label {
+  color: #777;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin: 30px 10px 15px;
+}
+
+.dashboard-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.menu-item {
+  padding: 14px 13px;
+  color: #aaa;
+  font-size: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu-item.active {
+  background: #36121b;
+  color: #fff;
+  border-left: 3px solid #c8102e;
+}
+
+.menu-item:hover {
+  background: #241116;
+  color: #fff;
+}
+
+.logout-btn {
+  margin-top: auto;
+  padding: 13px;
+  border: 1px solid #c8102e;
+  border-radius: 6px;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dashboard-content {
+  margin-left: 260px;
+  padding: 40px;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+}
+
+.dashboard-header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: 30px;
+}
+
+#dashboardRole {
+  color: #ed294b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.welcome-card {
+  padding: 35px;
+  border: 1px solid #49202a;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 90% 20%, rgba(200,16,46,.25), transparent 55%),
+    #151010;
+}
+
+.welcome-card p {
+  color: #ed294b;
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: 800;
+}
+
+.welcome-card h2 {
+  font-family: 'Cinzel', serif;
+  font-size: 27px;
+  margin: 13px 0;
+}
+
+.welcome-card div {
+  color: #bbb;
+  font-size: 13px;
+}
+
+.section-title {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  margin: 35px 0 18px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.summary-card {
+  padding: 23px;
+  background: #141414;
+  border: 1px solid #292929;
+  border-radius: 9px;
+}
+
+.summary-card span {
+  display: block;
+  color: #999;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+
+.summary-card strong {
+  color: #ed294b;
+  font-size: 19px;
+}
+
+@media(max-width: 800px) {
+  .dashboard-sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+
+  .dashboard-menu {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .logout-btn {
+    margin-top: 20px;
+  }
+
+  .dashboard-content {
+    margin-left: 0;
+    padding: 25px 18px;
+  }
+}
+
+@media(max-width: 430px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-header h1 {
+    font-size: 24px;
+  }
+
+  .welcome-card {
+    padding: 23px;
+  }
+}
+
   </style>
 </head>
 
