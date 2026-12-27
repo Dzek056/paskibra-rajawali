@@ -380,13 +380,26 @@ footer p {
 .hero h1 {
   animation: floating 4s ease-in-out infinite;
 }
+/* ROYAL FLOATING EFFECT */
+.hero h1 {
+  display: inline-block;
+  animation: royalFloat 5s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+}
 
-@keyframes floating {
+@keyframes royalFloat {
   0%, 100% {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(-5px, -12px, 0) rotate(-1deg);
   }
   50% {
-    transform: translateY(-12px);
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+  }
+  75% {
+    transform: translate3d(5px, -10px, 0) rotate(1deg);
   }
 }
 
