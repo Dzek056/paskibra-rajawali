@@ -526,7 +526,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       <div class="section-head"><h2>Profil Saya</h2></div>
       <div class="profile-layout">
         <div class="card profile-summary">
-          <img id="profileAvatar" class="avatar" alt="Foto profil">
+          <img id="profileAvatar" class="avatar" alt="Foto profil" role="button" tabindex="0" title="Ketuk untuk memilih atau mengganti foto" style="cursor:pointer">
           <div class="actions" style="justify-content:center;margin-top:10px">
             <button id="changeAvatarBtn" type="button" class="btn btn-secondary">Ganti Foto</button>
             <button id="removeAvatarBtn" type="button" class="btn btn-danger">Hapus Foto</button>
@@ -1079,7 +1079,17 @@ function clearAvatarPreview() {
   $('avatarPreviewWrap').hidden = true;
 }
 
-$('changeAvatarBtn').onclick = () => $('avatarInput').click();
+function openAvatarPicker() {
+  $('avatarInput').click();
+}
+$('profileAvatar').addEventListener('click',openAvatarPicker);
+$('profileAvatar').addEventListener('keydown',event => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    openAvatarPicker();
+  }
+});
+$('changeAvatarBtn').onclick = openAvatarPicker;
 
 function avatarStoragePath(publicUrl) {
   if (!publicUrl) return null;
