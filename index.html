@@ -745,6 +745,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
 <div class="card"><h3>Daftar Jabatan</h3><form id="orgPositionForm"><input id="orgPositionEditId" type="hidden"><div class="form-group"><label>Nama jabatan</label><input id="orgPositionName" placeholder="Contoh: Sekretaris" required></div><div class="form-group"><label>Keterangan</label><input id="orgPositionDescription"></div><div class="form-group"><label>Urutan tampil</label><input id="orgPositionOrder" type="number" value="0"></div><div class="actions"><button id="orgPositionSubmit" class="btn" type="submit">Tambah Jabatan</button><button id="orgPositionCancelEdit" class="btn btn-secondary hidden" type="button" onclick="cancelOrgPositionEdit()">Batal edit</button></div></form><div id="orgPositionList"></div></div>
 </div>
 <div class="card"><h3>Tempatkan Anggota</h3><form id="orgAssignForm"><div class="form-group"><label>Anggota aktif</label><select id="orgMemberSelect" required><option value="">Pilih anggota</option></select></div><div class="form-group"><label>Jabatan</label><select id="orgPositionSelect" required><option value="">Pilih jabatan</option></select></div><div class="form-group"><label>Tanggal mulai</label><input id="orgAssignDate" type="date"></div><button class="btn" type="submit">Simpan Penempatan</button></form></div>
+<div class="card"><h3>Penempatan dan Riwayat Jabatan</h3><p class="meta">Kelola penempatan aktif dan lihat riwayat jabatan anggota. Riwayat tidak dihapus saat penempatan diakhiri.</p><div id="orgAssignmentHistory">Memuat riwayat...</div></div>
 <div id="orgAdminMessage" class="message hidden"></div>
 </div>
 <div class="card"><h3>Susunan Kepengurusan</h3><div id="organizationList">Memuat...</div></div>
@@ -1662,7 +1663,25 @@ async function loadOrgAdminData(){
  $('orgPositionList').innerHTML=orgPositionsCache.length?orgPositionsCache.map(x=>'<div class="list-item row between"><div><strong>'+escapeHTML(x.name)+'</strong><div class="meta">Urutan: '+Number(x.sort_order||0)+'</div></div><div class="actions"><button class="btn btn-secondary" type="button" onclick="editOrgPosition(\''+x.id+'\')">Edit</button><button class="btn btn-secondary" type="button" onclick="disableOrgPosition(\''+x.id+'\')">Nonaktifkan</button></div></div>').join(''):'<div class="empty">Belum ada jabatan.</div>';
  $('orgPositionSelect').innerHTML='<option value="">Pilih jabatan</option>'+orgPositionsCache.map(x=>'<option value="'+x.id+'">'+escapeHTML(x.name)+'</option>').join('');
  $('orgMemberSelect').innerHTML='<option value="">Pilih anggota</option>'+orgMembersCache.map(x=>'<option value="'+x.id+'">'+escapeHTML(x.full_name)+' · '+escapeHTML(x.angkatan||'')+'</option>').join('');
+ await loadOrgAssignmentHistory();
 }
+async function loadOrgAssignmentHistory(){
+ const box=$('orgAssignmentHistory');if(!box)return;
+ const {data,error}=await supabaseClient.rpc('manage_get_org_assignment_history');
+ if(error){box.innerHTML='<div class="empty">Gagal memuat riwayat: '+escapeHTML(error.message)+'</div>';return;}
+ if(!data?.length){box.innerHTML='<div class="empty">Belum ada penempatan anggota.</div>';return;}
+ box.innerHTML=data.map(x=>'<div class="list-item"><div class="row between"><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><span class="badge">'+(x.is_active?'Aktif':'Selesai')+'</span></div><div>'+escapeHTML(x.position_name||'Tanpa jabatan')+' · '+escapeHTML(x.period_name||'Periode tidak diketahui')+'</div><div class="meta">Mulai: '+escapeHTML(x.start_date||'-')+' · Selesai: '+escapeHTML(x.end_date||'-')+' · Angkatan: '+escapeHTML(x.angkatan||'-')+'</div>'+(x.is_active?'<button class="btn btn-secondary" type="button" onclick="endOrgAssignment(\''+x.assignment_id+'\')">Akhiri Penempatan</button>':'')+'</div>').join('');
+}
+window.endOrgAssignment=async id=>{
+ if(!canManageOrganization())return;
+ const endDate=prompt('Masukkan tanggal akhir penempatan (YYYY-MM-DD):',new Date().toISOString().slice(0,10));
+ if(endDate===null)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)){alert('Format tanggal harus YYYY-MM-DD.');return;}
+ if(!confirm('Akhiri penempatan ini? Riwayat tetap tersimpan.'))return;
+ const {error}=await supabaseClient.rpc('manage_end_org_assignment',{p_id:id,p_end_date:endDate});
+ if(error){showOrgAdminMessage(error.message);return;}
+ await loadOrgAssignmentHistory();await loadOrganization();showOrgAdminMessage('Penempatan diakhiri. Riwayat tetap tersimpan.','success');
+};
 window.disableOrgPosition=async id=>{if(!confirm('Nonaktifkan jabatan ini? Riwayat penempatan tetap disimpan.'))return;const {error}=await supabaseClient.rpc('manage_disable_org_position',{p_id:id});if(error)return showOrgAdminMessage(error.message);await loadOrgAdminData();showOrgAdminMessage('Jabatan dinonaktifkan.','success');};
 $('orgPeriodForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManageOrganization())return;const {error}=await supabaseClient.rpc('manage_create_org_period',{p_name:$('orgPeriodName').value.trim(),p_start_date:$('orgPeriodStart').value,p_end_date:$('orgPeriodEnd').value||null});if(error)return showOrgAdminMessage(error.message);$('orgPeriodForm').reset();showOrgAdminMessage('Periode baru berhasil diaktifkan.','success');await loadOrganization();});
 window.editOrgPosition=id=>{if(!canManageOrganization())return;const x=orgPositionsCache.find(p=>p.id===id);if(!x)return;$('orgPositionEditId').value=x.id;$('orgPositionName').value=x.name||'';$('orgPositionDescription').value=x.description||'';$('orgPositionOrder').value=Number(x.sort_order||0);$('orgPositionSubmit').textContent='Simpan Perubahan';$('orgPositionCancelEdit').classList.remove('hidden');$('orgPositionName').focus();};
