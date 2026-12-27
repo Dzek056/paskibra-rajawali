@@ -1709,6 +1709,8 @@ function renderMemberDirectory() {
                 <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
               `:''}
               ${m.status === 'approved' ? `
+                <input id="position-edit-${m.id}" type="text" maxlength="80" value="${escapeHTML(m.organization_position_title || 'Anggota')}" placeholder="Jabatan organisasi" style="min-width:145px">
+                <button class="btn" onclick="saveMemberPosition('${m.id}')">Simpan jabatan</button>
                 <select id="role-${m.id}" style="min-width:125px">
                   <option value="anggota" ${m.role==='anggota'?'selected':''}>Anggota</option>
                   <option value="ketua" ${m.role==='ketua'?'selected':''}>Ketua</option>
@@ -1749,6 +1751,24 @@ async function loadMembers() {
 $('memberSearch').addEventListener('input',renderMemberDirectory);
 $('memberStatusFilter').addEventListener('change',renderMemberDirectory);
 
+async function saveMemberPosition(id) {
+  if (!['pelatih','ketua','wakil_ketua'].includes(currentProfile?.role)) {
+    return alert('Hanya Pelatih, Ketua, dan Wakil Ketua yang dapat mengubah jabatan organisasi.');
+  }
+  const field = $('position-edit-'+id);
+  const positionTitle = field?.value.trim() || '';
+  if (!positionTitle) return alert('Nama jabatan wajib diisi.');
+  if (positionTitle.length > 80) return alert('Nama jabatan maksimal 80 karakter.');
+  if (!confirm('Simpan jabatan organisasi anggota ini sebagai: '+positionTitle+'?')) return;
+  const {error} = await supabaseClient.rpc('manage_set_member_position',{
+    target_user_id:id,
+    position_title:positionTitle
+  });
+  if (error) return alert('Gagal mengubah jabatan: '+error.message);
+  alert('Jabatan organisasi berhasil diperbarui.');
+  await loadMembers();
+}
+window.saveMemberPosition = saveMemberPosition;
 async function setMemberActive(id,nextStatus) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat mengubah status anggota.');
   if (id === currentUser.id) return alert('Status akun sendiri tidak dapat diubah dari sini.');
