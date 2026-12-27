@@ -171,6 +171,9 @@ select option{background:#181818}
 }
 .nav-btn:hover,.nav-btn.active{background:#3a1820;color:white}
 .nav-btn.active{border-left:3px solid var(--red)}
+.nav-icon{width:19px;height:19px;flex:0 0 19px;display:inline-flex;align-items:center;justify-content:center;color:currentColor;opacity:.9}
+.nav-icon svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn.active .nav-icon{color:var(--gold);opacity:1}
 .main{
   margin-left:250px;
   padding:28px;
@@ -441,19 +444,19 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
     </div>
 
     <div class="nav-label">MENU UTAMA</div>
-    <button class="nav-btn active" data-page="home">⌂ Beranda</button>
-    <button class="nav-btn" data-page="profile">♙ Profil Saya</button>
-    <button class="nav-btn" data-page="kta">▣ Kartu Anggota</button>
-    <button class="nav-btn" data-page="attendance">✓ Absensi</button>
-    <button class="nav-btn" data-page="schedules">▦ Jadwal</button>
-    <button class="nav-btn" data-page="announcements">▤ Pengumuman</button>
-    <button class="nav-btn" data-page="materials">▧ Materi & Galeri</button>
+    <button class="nav-btn active" data-page="home"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span>Beranda</button>
+    <button class="nav-btn" data-page="profile"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profil Saya</button>
+    <button class="nav-btn" data-page="kta"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16c.8-1.5 4.2-1.5 5 0M14 10h4M14 14h4"/></svg></span>Kartu Anggota</button>
+    <button class="nav-btn" data-page="attendance"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8M9 3h6v3H9z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="m8 13 2.5 2.5L16 10"/></svg></span>Absensi</button>
+    <button class="nav-btn" data-page="schedules"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg></span>Jadwal</button>
+    <button class="nav-btn" data-page="announcements"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-2-4M21 9v5"/></svg></span>Pengumuman</button>
+    <button class="nav-btn" data-page="materials"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h6"/></svg></span>Materi & Galeri</button>
     <div id="staffNav" class="hidden">
       <div class="nav-label">PENGELOLAAN</div>
-      <button class="nav-btn" data-page="members">♧ Data Anggota</button>
+      <button class="nav-btn" data-page="members"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/></svg></span>Data Anggota</button>
     </div>
     <hr>
-    <button id="logoutBtn" class="nav-btn">⇥ Keluar</button>
+    <button id="logoutBtn" class="nav-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span>Keluar</button>
   </aside>
 
   <main class="main">
