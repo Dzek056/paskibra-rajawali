@@ -1009,7 +1009,10 @@ function showPage(page) {
 }
 
 document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
-  button.addEventListener('click',() => showPage(button.dataset.palet avatarPreviewUrl = null;
+  button.addEventListener('click',() => showPage(button.dataset.page));
+});
+
+let avatarPreviewUrl = null;
 
 $('avatarInput').addEventListener('change', () => {
   const file = $('avatarInput').files[0];
@@ -1050,7 +1053,8 @@ $('uploadAvatarBtn').onclick = async () => {
   button.disabled = true;
   button.textContent = 'Menyimpan...';
   try {
-    const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const path = currentUser.id + '/' + Date.now() + '-' + safeName;
     const {error:uploadError} = await supabaseClient.storage
       .from('avatars').upload(path,file,{upsert:true});
     if (uploadError) {
@@ -1080,23 +1084,6 @@ $('uploadAvatarBtn').onclick = async () => {
     button.disabled = false;
     button.textContent = 'Simpan Foto';
   }
-};e.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
-  const {error:uploadError} = await supabaseClient.storage
-    .from('avatars').upload(path,file,{upsert:true});
-
-  if (uploadError) return alert('Gagal mengunggah foto: '+uploadError.message);
-
-  const {data} = supabaseClient.storage.from('avatars').getPublicUrl(path);
-  const {error:updateError} = await supabaseClient
-    .from('profiles')
-    .update({avatar_url:data.publicUrl})
-    .eq('id',currentUser.id);
-
-  if (updateError) return alert('Foto terunggah, tetapi profil gagal diperbarui: '+updateError.message);
-
-  currentProfile.avatar_url = data.publicUrl;
-  renderProfile();
-  alert('Foto profil berhasil diperbarui.');
 };
 
 $('printKta').onclick = () => window.print();
