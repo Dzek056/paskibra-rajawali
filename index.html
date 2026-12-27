@@ -459,6 +459,8 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
     <button class="nav-btn" data-page="archives">▤ &nbsp; Arsip Organisasi</button>
     <div id="staffNav" class="hidden">
       <div class="nav-label">PENGELOLAAN</div>
+      <button class="nav-btn" data-page="statistics">▥ &nbsp; Statistik Anggota</button>
+      <button class="nav-btn" data-page="attendanceReport">▦ &nbsp; Rekap Absensi</button>
       <button class="nav-btn" data-page="members"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/></svg></span>Data Anggota</button>
     </div>
     <hr>
@@ -503,6 +505,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       </div>
     </section>
 
+      <div class="grid" style="margin-top:18px"><div class="card"><h3>Foto Kegiatan</h3><div id="homeGallery"></div></div><div class="card"><h3>Pengumuman Terbaru</h3><div id="homeAnnouncements"></div></div></div>
     <!-- PROFIL -->
     <section id="page-profile" class="page-section">
       <div class="section-head"><h2>Profil Saya</h2></div>
@@ -702,6 +705,11 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       </div>
     </section>
 
+    <section id="page-organization" class="page-section"><div class="section-head"><h2>Struktur Organisasi</h2><span id="activePeriodLabel" class="badge gold"></span></div><div class="card"><div id="organizationList">Memuat...</div></div></section>
+    <section id="page-notifications" class="page-section"><div class="section-head"><h2>Notifikasi</h2></div><div id="notificationList"></div></section>
+    <section id="page-archives" class="page-section"><div class="section-head"><h2>Arsip Organisasi</h2><button id="addArchiveBtn" class="btn hidden">+ Tambah Arsip</button></div><div id="archiveFormCard" class="card hidden"><form id="archiveForm"><div class="form-group"><label>Judul</label><input id="archiveTitle" required></div><div class="form-group"><label>Keterangan</label><textarea id="archiveDescription"></textarea></div><div class="form-group"><label>Kategori</label><select id="archiveCategory"><option>Dokumen</option><option>Surat</option><option>Foto</option><option>Laporan</option></select></div><div class="form-group"><label>File</label><input id="archiveFile" type="file"></div><button class="btn">Simpan</button><button class="btn btn-secondary" type="button" id="cancelArchive">Batal</button></form></div><div id="archiveList"></div></section>
+    <section id="page-statistics" class="page-section"><div class="section-head"><h2>Statistik Keanggotaan</h2></div><div id="membershipStats" class="grid"></div></section>
+    <section id="page-attendanceReport" class="page-section"><div class="section-head"><h2>Rekapitulasi Absensi</h2></div><div class="card"><div id="attendanceSummary"></div></div></section>
     <!-- DATA ANGGOTA -->
     <section id="page-members" class="page-section">
       <div class="section-head"><h2>Data Anggota</h2></div>
@@ -964,6 +972,7 @@ function setupRoleMenus() {
   $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
   $('addAnnouncementBtn').classList.toggle('hidden',!isContentManager());
   $('addMediaBtn').classList.toggle('hidden',!isContentManager());
+  $('addArchiveBtn').classList.toggle('hidden',!isContentManager());
 }
 
 async function loadHome() {
@@ -971,6 +980,9 @@ async function loadHome() {
   await loadAnnouncements();
   await loadMaterials();
   await loadGallery();
+  const [g,a]=await Promise.all([supabaseClient.from('gallery').select('title,image_url').order('created_at',{ascending:false}).limit(4),supabaseClient.from('announcements').select('title,content,created_at').order('created_at',{ascending:false}).limit(3)]);
+  $('homeGallery').innerHTML=g.data?.length?g.data.map(x=>'<div class="list-item"><img src="'+escapeHTML(x.image_url)+'" style="width:100%;max-height:170px;object-fit:cover;border-radius:8px"><strong>'+escapeHTML(x.title||'Kegiatan')+'</strong></div>').join(''):'<div class="empty">Belum ada foto kegiatan.</div>';
+  $('homeAnnouncements').innerHTML=a.data?.length?a.data.map(x=>'<div class="list-item"><strong>'+escapeHTML(x.title)+'</strong><p>'+escapeHTML(x.content)+'</p></div>').join(''):'<div class="empty">Belum ada pengumuman.</div>';
 }
 
 /* =========================================================
@@ -984,7 +996,9 @@ const pageNames = {
   attendance:'Absensi',
   schedules:'Jadwal',
   announcements:'Pengumuman',
-  materials:'Materi & Galeri',
+  materials:'Materi',
+  organization:'Struktur Organisasi', notifications:'Notifikasi', archives:'Arsip Organisasi',
+  statistics:'Statistik Anggota', attendanceReport:'Rekap Absensi',
   members:'Data Anggota'
 };
 
@@ -1009,6 +1023,11 @@ function showPage(page) {
     loadGallery();
   }
   if (page === 'members') loadMembers();
+  if (page === 'organization') loadOrganization();
+  if (page === 'notifications') loadNotifications();
+  if (page === 'archives') loadArchives();
+  if (page === 'statistics') loadMembershipStats();
+  if (page === 'attendanceReport') loadAttendanceSummary();
 }
 
 document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
@@ -1431,6 +1450,16 @@ async function deleteGallery(id) {
    Hanya Pelatih yang dapat menyetujui dan mengubah jabatan.
    ========================================================= */
 
+
+async function loadOrganization(){const {data,error}=await supabaseClient.rpc('get_organization_roster');if(error){$('organizationList').textContent=error.message;return;}const rows=data||[];$('activePeriodLabel').textContent=rows.find(x=>x.period_name)?.period_name||'Belum ada periode aktif';$('organizationList').innerHTML=rows.length?rows.map(x=>'<div class="list-item row"><img class="avatar" style="width:52px;height:52px" src="'+escapeHTML(x.avatar_url||'logo.png')+'"><div style="flex:1"><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><div class="meta">'+escapeHTML(x.position_name||'Anggota')+' · '+escapeHTML(x.angkatan||'')+'</div></div></div>').join(''):'<div class="empty">Belum ada anggota.</div>';}
+async function loadNotifications(){const {data,error}=await supabaseClient.rpc('get_my_notifications');if(error){$('notificationList').textContent=error.message;return;}$('notificationList').innerHTML=data?.length?data.map(n=>'<div class="list-item"><div class="row between"><h3>'+escapeHTML(n.title)+'</h3><span class="badge">'+(n.is_read?'Dibaca':'Baru')+'</span></div><p>'+escapeHTML(n.message)+'</p><div class="meta">'+escapeHTML(formatDate(n.created_at))+'</div>'+(n.is_read?'':'<button class="btn btn-secondary" onclick="markNotificationRead(\''+n.id+'\')">Tandai dibaca</button>')+'</div>').join(''):'<div class="empty">Belum ada notifikasi.</div>';}
+async function markNotificationRead(id){const {error}=await supabaseClient.rpc('mark_notification_read',{target_notification_id:id});if(error)return alert(error.message);loadNotifications();}
+window.markNotificationRead=markNotificationRead;
+async function loadMembershipStats(){const {data,error}=await supabaseClient.rpc('get_membership_stats');if(error){$('membershipStats').textContent=error.message;return;}const x=data?.[0];if(!x)return;$('membershipStats').innerHTML=[['Total anggota',x.total_members],['Disetujui',x.approved_members],['Menunggu',x.pending_members],['Nonaktif',x.inactive_members],['Ditolak',x.rejected_members]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');}
+async function loadAttendanceSummary(){const {data,error}=await supabaseClient.rpc('get_attendance_summary');if(error){$('attendanceSummary').textContent=error.message;return;}$('attendanceSummary').innerHTML=data?.length?'<div class="table-wrap"><table><thead><tr><th>Kegiatan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Terlambat</th><th>Alpa</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+escapeHTML(x.title)+'</td><td>'+x.hadir+'</td><td>'+x.izin+'</td><td>'+x.sakit+'</td><td>'+x.terlambat+'</td><td>'+x.alpa+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada data absensi.</div>';}
+async function loadArchives(){const {data,error}=await supabaseClient.from('organization_archives').select('*').order('created_at',{ascending:false});if(error){$('archiveList').textContent=error.message;return;}$('archiveList').innerHTML=data?.length?data.map(x=>'<div class="list-item"><h3>'+escapeHTML(x.title)+'</h3><p>'+escapeHTML(x.description||'')+'</p><span class="badge">'+escapeHTML(x.category)+'</span>'+(x.file_url?'<p><a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka arsip</a></p>':'')+'</div>').join(''):'<div class="empty">Belum ada arsip.</div>';}
+$('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$('cancelArchive').onclick=()=>$('archiveFormCard').classList.add('hidden');
+$('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
 async function loadMembers() {
   if (!['pelatih','pembina'].includes(currentProfile.role)) return;
 
