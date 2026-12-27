@@ -355,7 +355,58 @@
       </div>
     </section>
   </main>
+<div id="dashboard" class="hidden">
+  <aside class="dashboard-sidebar">
+    <div class="dashboard-brand">
+      <img src="logo.png" alt="Logo Rajawali">
+      <div>
+        <strong>PASKIBRA</strong>
+        <span>RAJAWALI</span>
+      </div>
+    </div>
 
+    <div class="sidebar-label">MENU UTAMA</div>
+    <nav class="dashboard-menu">
+      <div class="menu-item active">Beranda</div>
+      <div class="menu-item">Profil Saya</div>
+      <div class="menu-item">Kartu Anggota</div>
+      <div class="menu-item">Absensi</div>
+      <div class="menu-item">Jadwal</div>
+      <div class="menu-item">Pengumuman</div>
+      <div class="menu-item">Materi & Galeri</div>
+    </nav>
+
+    <button class="logout-btn" onclick="logout()">Keluar</button>
+  </aside>
+
+  <section class="dashboard-content">
+    <div class="dashboard-header">
+      <div>
+        <div class="eyebrow">PORTAL ANGGOTA</div>
+        <h1>Beranda</h1>
+      </div>
+      <div id="dashboardRole">ANGGOTA</div>
+    </div>
+
+    <div class="welcome-card">
+      <p>SELAMAT DATANG DI</p>
+      <h2>PASKIBRA RAJAWALI</h2>
+      <div id="dashboardName">Anggota Rajawali</div>
+    </div>
+
+    <h2 class="section-title">Ringkasan</h2>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <span>Status Akun</span>
+        <strong>Aktif</strong>
+      </div>
+      <div class="summary-card">
+        <span>Jabatan</span>
+        <strong id="summaryRole">Anggota</strong>
+      </div>
+    </div>
+  </section>
+</div>
   <script>
     const SUPABASE_URL = 'https://cprnvnwyauwehaukongn.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
