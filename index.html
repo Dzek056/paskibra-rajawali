@@ -1152,8 +1152,20 @@ $('uploadAvatarBtn').onclick = async () => {
     currentProfile.avatar_url = data.publicUrl;
     renderProfile();
     $('avatarInput').value = '';
-    clearAvatarPreview();
-    alert('Foto profil berhasil diperbarui.');
+    if (avatarPreviewReader && avatarPreviewReader.readyState === FileReader.LOADING) {
+      avatarPreviewReader.abort();
+    }
+    avatarPreviewReader = null;
+    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+    avatarPreviewUrl = null;
+    $('avatarPreview').onload = null;
+    $('avatarPreview').onerror = null;
+    $('avatarPreview').src = data.publicUrl;
+    $('avatarPreviewWrap').hidden = false;
+    $('avatarPreviewWrap').style.display = 'block';
+    $('avatarPreviewWrap').querySelector('.small').textContent = 'Foto profil berhasil diunggah dan tersimpan.';
+    $('cancelAvatarBtn').hidden = true;
+    alert('Foto profil berhasil diperbarui. Pratinjau foto tersimpan ditampilkan di bawah.');
   } finally {
     button.disabled = false;
     button.textContent = 'Simpan Foto';
