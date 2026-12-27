@@ -413,16 +413,15 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
             <input id="regName" required maxlength="100">
           </div>
           <div class="form-group">
-            <label>Username</label>
-            <input id="regUsername" required maxlength="40">
-          </div>
-          <div class="form-group">
             <label>Email</label>
             <input id="regEmail" type="email" required>
           </div>
           <div class="form-group">
             <label>Password (minimal 6 karakter)</label>
             <input id="regPassword" type="password" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label>Tanggal lahir</label><input id="regBirthDate" type="date" required>
           </div>
           <div class="form-group">
             <label>Nomor WhatsApp</label>
@@ -434,7 +433,10 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
           </div>
           <div class="form-group">
             <label>Kelas</label>
-            <input id="regKelas" required>
+            <select id="regKelas" required onchange="toggleRegisterOtherClass()">
+              <option value="">Pilih kelas</option><option value="Kelas 7">Kelas 7</option><option value="Kelas 8">Kelas 8</option><option value="Kelas 9">Kelas 9</option><option value="__other__">Lainnya</option>
+            </select>
+            <input id="regKelasOther" class="hidden" placeholder="Tuliskan kelas" maxlength="50" style="margin-top:8px">
           </div>
           <div class="form-group">
             <label>Jenis kelamin</label>
@@ -572,12 +574,11 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
               <input id="profileFullName" class="readonly" readonly>
             </div>
             <div class="form-group">
-              <label>Username</label>
-              <input id="profileUsername" class="readonly" readonly>
-            </div>
-            <div class="form-group">
               <label>NIA</label>
               <input id="profileNia" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>Tanggal lahir</label><input id="profileBirthDate" class="readonly" readonly>
             </div>
             <div class="form-group">
               <label>Tahun angkatan</label>
@@ -781,7 +782,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       <div class="card">
         <h3>Daftar Anggota dan Pendaftaran</h3>
         <div class="row" style="margin-bottom:14px">
-          <input id="memberSearch" type="search" placeholder="Cari nama, username, atau NIA..." style="flex:2;min-width:190px">
+          <input id="memberSearch" type="search" placeholder="Cari nama atau NIA..." style="flex:2;min-width:190px">
           <select id="memberStatusFilter" style="flex:1;min-width:145px">
             <option value="all">Semua status</option>
             <option value="approved">Aktif</option>
@@ -822,6 +823,14 @@ function escapeHTML(value='') {
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
   })[char]);
 }
+
+function toggleRegisterOtherClass() {
+  const other = $('regKelas').value === '__other__';
+  $('regKelasOther').classList.toggle('hidden',!other);
+  $('regKelasOther').required = other;
+  if (!other) $('regKelasOther').value = '';
+}
+window.toggleRegisterOtherClass = toggleRegisterOtherClass;
 
 function roleLabel(role) {
   return ({
@@ -913,7 +922,9 @@ $('registerForm').addEventListener('submit', async event => {
   button.disabled = true;
   button.textContent = 'Mengirim...';
 
-  const username = $('regUsername').value.trim().toLowerCase();
+  const selectedClass = $('regKelas').value;
+  const kelas = selectedClass === '__other__' ? $('regKelasOther').value.trim() : selectedClass;
+  if (!kelas) { button.disabled=false; button.textContent='KIRIM PENDAFTARAN'; return showMessage('registerMessage','Kelas wajib diisi.','error'); }
 
   const {data,error} = await supabaseClient.auth.signUp({
     email:$('regEmail').value.trim(),
@@ -921,10 +932,10 @@ $('registerForm').addEventListener('submit', async event => {
     options:{
       data:{
         full_name:$('regName').value.trim(),
-        username,
+        birth_date:$('regBirthDate').value,
         whatsapp:$('regWhatsapp').value.trim(),
         angkatan:$('regAngkatan').value,
-        kelas:$('regKelas').value.trim(),
+        kelas,
         jenis_kelamin:$('regGender').value
       }
     }
@@ -964,7 +975,7 @@ $('registerForm').addEventListener('submit', async event => {
 async function openDashboard(user) {
   const {data:profile,error} = await supabaseClient
     .from('profiles')
-    .select('id,full_name,username,whatsapp,angkatan,kelas,jenis_kelamin,nia,role,status,avatar_url')
+    .select('id,full_name,whatsapp,birth_date,angkatan,kelas,jenis_kelamin,nia,role,status,avatar_url')
     .eq('id',user.id)
     .single();
 
@@ -1008,7 +1019,7 @@ function renderProfile() {
   $('topUser').textContent = p.full_name || 'Profil Saya';
   $('topProfileAvatar').src = p.avatar_url || 'logo.png';
   $('profileFullName').value = p.full_name || '';
-  $('profileUsername').value = p.username || '';
+  $('profileBirthDate').value = p.birth_date || '-';
   $('profileNia').value = p.nia || '';
   $('profileAngkatan').value = p.angkatan || '';
   $('profileKelas').value = p.kelas || '';
@@ -1781,16 +1792,20 @@ function renderMemberDirectory() {
   const query = ($('memberSearch')?.value || '').trim().toLowerCase();
   const status = $('memberStatusFilter')?.value || 'all';
   const filtered = memberDirectoryCache.filter(m => {
-    const haystack = [m.full_name,m.username,m.nia,m.angkatan].join(' ').toLowerCase();
+    const haystack = [m.full_name,m.nia,m.angkatan,m.kelas].join(' ').toLowerCase();
     return (!query || haystack.includes(query)) && (status === 'all' || m.status === status);
   });
 
   $('memberList').innerHTML = filtered.length ? `
     <div class="table-wrap"><table>
-      <thead><tr><th>Nama</th><th>Angkatan</th><th>NIA</th><th>Jabatan organisasi</th><th>Hak akses</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>Nama lengkap</th><th>Tanggal lahir</th><th>WhatsApp</th><th>Kelas</th><th>Jenis kelamin</th><th>Angkatan</th><th>NIA</th><th>Jabatan organisasi</th><th>Hak akses</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>${filtered.map(m => `
         <tr>
-          <td>${escapeHTML(m.full_name || '-')}<br><span class="muted">${escapeHTML(m.username || '')}</span></td>
+          <td>${escapeHTML(m.full_name || '-')}</td>
+          <td>${escapeHTML(m.birth_date || '-')}</td>
+          <td>${escapeHTML(m.whatsapp || '-')}</td>
+          <td>${escapeHTML(m.kelas || '-')}</td>
+          <td>${escapeHTML(m.jenis_kelamin || '-')}</td>
           <td>${escapeHTML(m.angkatan || '-')}</td>
           <td>${escapeHTML(m.nia || '-')}</td>
           <td>${escapeHTML(m.organization_position_title || (m.status === 'approved' ? 'Anggota' : '-'))}</td>
@@ -1837,7 +1852,7 @@ async function loadMembers() {
   $('memberList').innerHTML = '<div class="empty">Memuat data anggota...</div>';
   const {data,error} = await supabaseClient
     .from('profiles')
-    .select('id,full_name,username,angkatan,kelas,nia,role,status,organization_position_title,created_at')
+    .select('id,full_name,whatsapp,birth_date,angkatan,kelas,jenis_kelamin,nia,role,status,organization_position_title,created_at')
     .order('created_at',{ascending:false});
   if (error) {
     $('memberList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
