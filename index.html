@@ -10,6 +10,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
 <style>
 :root {
@@ -479,6 +480,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       <button class="nav-btn" data-page="statistics">▥ &nbsp; Statistik Anggota</button>
       <button class="nav-btn" data-page="attendanceReport">▦ &nbsp; Rekap Absensi</button>
       <button class="nav-btn" data-page="members"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/></svg></span>Data Anggota</button>
+      <button class="nav-btn" data-page="ktaVerify">▣ &nbsp; Verifikasi KTA</button>
     </div>
     <hr>
     <button id="logoutBtn" class="nav-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span>Keluar</button>
@@ -628,6 +630,24 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       </div>
       <p class="small muted" style="text-align:center">Simpan atau cetak kartu melalui fitur cetak browser.</p>
       <button id="printKta" class="btn">Cetak KTA</button>
+    </section>
+
+    <!-- VERIFIKASI KTA -->
+    <section id="page-ktaVerify" class="page-section">
+      <div class="section-head"><h2>Verifikasi KTA</h2></div>
+      <div class="card">
+        <p class="muted">Masukkan NIA anggota atau pindai QR pada KTA untuk memeriksa keabsahan kartu.</p>
+        <form id="ktaVerifyForm">
+          <div class="form-group"><label for="ktaVerifyNia">Nomor Induk Anggota (NIA)</label><input id="ktaVerifyNia" autocomplete="off" placeholder="Masukkan NIA atau hasil pindai QR" required></div>
+          <div class="actions">
+            <button class="btn" type="submit" id="ktaVerifySubmit">Verifikasi NIA</button>
+            <button class="btn btn-secondary" type="button" id="startKtaScanner">Pindai QR KTA</button>
+            <button class="btn btn-secondary hidden" type="button" id="stopKtaScanner">Tutup Pemindai</button>
+          </div>
+        </form>
+        <div id="ktaQrReader" class="hidden" style="max-width:420px;margin:18px auto"></div>
+        <div id="ktaVerifyResult" style="margin-top:18px" aria-live="polite"></div>
+      </div>
     </section>
 
     <!-- ABSENSI -->
@@ -1019,6 +1039,7 @@ function renderProfile() {
 }
 
 function setupRoleMenus() {
+  $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(currentProfile?.role));
   $('staffNav').classList.toggle(
     'hidden',
     !['pelatih','pembina'].includes(currentProfile.role)
@@ -1053,10 +1074,12 @@ const pageNames = {
   materials:'Materi',
   organization:'Struktur Organisasi', notifications:'Notifikasi', archives:'Arsip Organisasi',
   statistics:'Statistik Anggota', attendanceReport:'Rekap Absensi',
-  members:'Data Anggota'
+  members:'Data Anggota',
+  ktaVerify:'Verifikasi KTA'
 };
 
 function showPage(page) {
+  if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentProfile?.role)) return;
   if (page === 'members' && !['pelatih','pembina'].includes(currentProfile?.role)) {
     return;
   }
@@ -1920,26 +1943,39 @@ async function changeMemberRole(id) {
    ========================================================= */
 
 async function verifyNia(inputNia) {
-  const {data,error} = await supabaseClient.rpc('verify_member_nia',{
-    input_nia:inputNia
-  });
-  if (error) {
-    alert('Verifikasi gagal: '+error.message);
-    return;
-  }
-  if (!data?.length) {
-    alert('KTA tidak ditemukan atau tidak aktif.');
-    return;
-  }
+  const nia = String(inputNia || '').trim();
+  if (!nia) return;
+  const result = $('ktaVerifyResult');
+  result.innerHTML = '<div class="message">Memeriksa KTA...</div>';
+  $('ktaVerifySubmit').disabled = true;
+  const {data,error} = await supabaseClient.rpc('verify_member_nia',{input_nia:nia});
+  $('ktaVerifySubmit').disabled = false;
+  if (error) { result.innerHTML = '<div class="message error">Verifikasi gagal: '+escapeHTML(error.message)+'</div>'; return; }
+  if (!data?.length) { result.innerHTML = '<div class="message error">KTA TIDAK VALID — NIA tidak ditemukan atau anggota tidak aktif.</div>'; return; }
   const member = data[0];
-  alert(
-    'KTA VALID\n\nNama: '+member.full_name+
-    '\nNIA: '+member.nia+
-    '\nAngkatan: '+member.angkatan+
-    '\nJabatan: '+roleLabel(member.role)
-  );
+  result.innerHTML = '<div class="card" style="border:1px solid var(--green)"><h3 style="color:var(--green)">✓ KTA VALID</h3><p>Nama: <strong>'+escapeHTML(member.full_name)+'</strong></p><p>NIA: <strong>'+escapeHTML(member.nia)+'</strong></p><p>Angkatan: <strong>'+escapeHTML(member.angkatan || '-')+'</strong></p><p>Jabatan: <strong>'+escapeHTML(roleLabel(member.role))+'</strong></p></div>';
 }
 window.verifyNia = verifyNia;
+let ktaQrScanner = null;
+$('ktaVerifyForm').addEventListener('submit',async event=>{event.preventDefault();await verifyNia($('ktaVerifyNia').value);});
+$('startKtaScanner').addEventListener('click',async()=>{
+  if (!window.Html5Qrcode) { $('ktaVerifyResult').innerHTML='<div class="message error">Pemindai QR belum termuat. Masukkan NIA secara manual.</div>'; return; }
+  if (!ktaQrScanner) ktaQrScanner = new Html5Qrcode('ktaQrReader');
+  $('ktaQrReader').classList.remove('hidden'); $('startKtaScanner').classList.add('hidden'); $('stopKtaScanner').classList.remove('hidden');
+  try {
+    await ktaQrScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},async decodedText=>{
+      $('ktaVerifyNia').value=decodedText.trim(); await stopKtaQrScanner(); await verifyNia(decodedText);
+    },()=>{});
+  } catch(err) {
+    $('ktaVerifyResult').innerHTML='<div class="message error">Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan portal dibuka melalui HTTPS. NIA tetap bisa dimasukkan manual.</div>';
+    await stopKtaQrScanner();
+  }
+});
+async function stopKtaQrScanner(){
+  if(ktaQrScanner){try{if(ktaQrScanner.isScanning)await ktaQrScanner.stop();}catch(err){}}
+  $('ktaQrReader').classList.add('hidden'); $('startKtaScanner').classList.remove('hidden'); $('stopKtaScanner').classList.add('hidden');
+}
+$('stopKtaScanner').addEventListener('click',stopKtaQrScanner);
 
 /* =========================================================
    LOGOUT DAN PEMULIHAN SESSION
