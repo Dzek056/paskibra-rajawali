@@ -456,6 +456,15 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
   </section>
 </div>
 
+<div id="registerResultModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="registerResultTitle" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="width:100%;max-width:390px;background:var(--card,#fff);color:var(--text,#222);border-radius:18px;padding:26px;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.28)">
+    <div id="registerResultIcon" style="font-size:42px;margin-bottom:10px">✓</div>
+    <h2 id="registerResultTitle" style="margin:0 0 10px">Pendaftaran berhasil</h2>
+    <p id="registerResultText" class="muted" style="line-height:1.6;margin:0 0 18px"></p>
+    <button id="registerResultClose" class="btn btn-block" type="button">Mengerti</button>
+  </div>
+</div>
+
 <!-- APLIKASI UTAMA -->
 <div id="app" class="app hidden">
   <aside id="sidebar" class="sidebar">
@@ -916,6 +925,16 @@ $('loginForm').addEventListener('submit', async event => {
   await openDashboard(data.user);
 });
 
+function showRegisterResult(success, message) {
+  $('registerResultIcon').textContent = success ? '✓' : '!';
+  $('registerResultTitle').textContent = success ? 'Pendaftaran berhasil' : 'Pendaftaran gagal';
+  $('registerResultText').textContent = message;
+  $('registerResultModal').classList.remove('hidden');
+}
+$('registerResultClose').addEventListener('click', () => {
+  $('registerResultModal').classList.add('hidden');
+});
+
 $('registerForm').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter;
@@ -924,48 +943,51 @@ $('registerForm').addEventListener('submit', async event => {
 
   const selectedClass = $('regKelas').value;
   const kelas = selectedClass === '__other__' ? $('regKelasOther').value.trim() : selectedClass;
-  if (!kelas) { button.disabled=false; button.textContent='KIRIM PENDAFTARAN'; return showMessage('registerMessage','Kelas wajib diisi.','error'); }
+  if (!kelas) {
+    button.disabled=false; button.textContent='KIRIM PENDAFTARAN';
+    showRegisterResult(false,'Kelas wajib diisi. Silakan pilih kelas atau isi pilihan Lainnya.');
+    return;
+  }
 
-  const {data,error} = await supabaseClient.auth.signUp({
-    email:$('regEmail').value.trim(),
-    password:$('regPassword').value,
-    options:{
-      data:{
-        full_name:$('regName').value.trim(),
-        birth_date:$('regBirthDate').value,
-        whatsapp:$('regWhatsapp').value.trim(),
-        angkatan:$('regAngkatan').value,
-        kelas,
-        jenis_kelamin:$('regGender').value
+  try {
+    const {data,error} = await supabaseClient.auth.signUp({
+      email:$('regEmail').value.trim(),
+      password:$('regPassword').value,
+      options:{
+        data:{
+          full_name:$('regName').value.trim(),
+          birth_date:$('regBirthDate').value,
+          whatsapp:$('regWhatsapp').value.trim(),
+          angkatan:$('regAngkatan').value,
+          kelas,
+          jenis_kelamin:$('regGender').value
+        }
       }
+    });
+
+    button.disabled = false;
+    button.textContent = 'KIRIM PENDAFTARAN';
+
+    if (error) {
+      showRegisterResult(false,error.message || 'Akun belum berhasil dibuat. Silakan coba kembali.');
+      return;
     }
-  });
 
-  button.disabled = false;
-  button.textContent = 'KIRIM PENDAFTARAN';
+    $('registerForm').reset();
+    $('regKelasOther').classList.add('hidden');
 
-  if (error) {
-    showMessage('registerMessage',error.message,'error');
-    return;
+    if (data.session && data.user) {
+      showRegisterResult(true,'Akun berhasil dibuat dan sekarang menunggu persetujuan Pelatih. Kamu belum bisa masuk sebelum akun disetujui.');
+      await supabaseClient.auth.signOut();
+      return;
+    }
+
+    showRegisterResult(true,'Pendaftaran berhasil dikirim. Jika diminta, buka email untuk konfirmasi. Setelah itu akun menunggu persetujuan Pelatih.');
+  } catch (err) {
+    button.disabled = false;
+    button.textContent = 'KIRIM PENDAFTARAN';
+    showRegisterResult(false,err?.message || 'Terjadi kendala koneksi. Periksa internet lalu coba kembali.');
   }
-
-  $('registerForm').reset();
-
-  if (data.session && data.user) {
-    showMessage(
-      'registerMessage',
-      'Pendaftaran berhasil. Akun menunggu persetujuan Pelatih.',
-      'success'
-    );
-    await supabaseClient.auth.signOut();
-    return;
-  }
-
-  showMessage(
-    'registerMessage',
-    'Pendaftaran diterima. Silakan cek email untuk konfirmasi jika diminta. Setelah itu akun menunggu persetujuan Pelatih.',
-    'success'
-  );
 });
 
 /* =========================================================
