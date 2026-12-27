@@ -527,6 +527,10 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       <div class="profile-layout">
         <div class="card profile-summary">
           <img id="profileAvatar" class="avatar" alt="Foto profil">
+          <div class="actions" style="justify-content:center;margin-top:10px">
+            <button id="changeAvatarBtn" type="button" class="btn btn-secondary">Ganti Foto</button>
+            <button id="removeAvatarBtn" type="button" class="btn btn-danger">Hapus Foto</button>
+          </div>
           <h3 id="profileName">Nama anggota</h3>
           <div class="muted small" id="profileRole">Anggota</div>
           <div style="margin-top:15px">
@@ -1075,6 +1079,52 @@ function clearAvatarPreview() {
   $('avatarPreviewWrap').hidden = true;
 }
 
+$('changeAvatarBtn').onclick = () => $('avatarInput').click();
+
+function avatarStoragePath(publicUrl) {
+  if (!publicUrl) return null;
+  const marker = '/storage/v1/object/public/avatars/';
+  const index = publicUrl.indexOf(marker);
+  if (index < 0) return null;
+  try { return decodeURIComponent(publicUrl.slice(index + marker.length).split('?')[0]); }
+  catch (_) { return publicUrl.slice(index + marker.length).split('?')[0]; }
+}
+
+$('removeAvatarBtn').onclick = async () => {
+  if (!currentProfile?.avatar_url) return alert('Belum ada foto profil yang tersimpan.');
+  if (!confirm('Hapus foto profil yang tersimpan? Foto pada profil dan KTA akan kembali ke logo Rajawali.')) return;
+
+  const button = $('removeAvatarBtn');
+  button.disabled = true;
+  button.textContent = 'Menghapus...';
+  try {
+    const oldUrl = currentProfile.avatar_url;
+    const {error:updateError} = await supabaseClient
+      .from('profiles')
+      .update({avatar_url:null})
+      .eq('id',currentUser.id);
+    if (updateError) return alert('Gagal menghapus foto dari profil: '+updateError.message);
+
+    currentProfile.avatar_url = null;
+    clearAvatarPreview();
+    $('avatarInput').value = '';
+    renderProfile();
+
+    const oldPath = avatarStoragePath(oldUrl);
+    if (oldPath) {
+      const {error:removeError} = await supabaseClient.storage.from('avatars').remove([oldPath]);
+      if (removeError) {
+        alert('Foto sudah dilepas dari profil dan KTA, tetapi file lama belum terhapus dari penyimpanan: '+removeError.message);
+        return;
+      }
+    }
+    alert('Foto profil berhasil dihapus.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Hapus Foto';
+  }
+};
+
 $('avatarInput').addEventListener('change', () => {
   const file = $('avatarInput').files && $('avatarInput').files[0];
   clearAvatarPreview();
@@ -1123,6 +1173,7 @@ $('cancelAvatarBtn').onclick = () => {
 $('uploadAvatarBtn').onclick = async () => {
   const file = $('avatarInput').files[0];
   if (!file) return alert('Pilih foto dan periksa pratinjaunya terlebih dahulu.');
+  const previousAvatarUrl = currentProfile.avatar_url;
   if (!file.type.startsWith('image/')) return alert('File harus berupa gambar.');
   if (file.size > 3*1024*1024) return alert('Ukuran foto maksimal 3 MB.');
 
@@ -1151,6 +1202,13 @@ $('uploadAvatarBtn').onclick = async () => {
 
     currentProfile.avatar_url = data.publicUrl;
     renderProfile();
+
+    // Hapus file foto sebelumnya setelah URL baru berhasil tersimpan.
+    const previousPath = avatarStoragePath(previousAvatarUrl);
+    if (previousPath && previousPath !== path) {
+      const {error:oldPhotoError} = await supabaseClient.storage.from('avatars').remove([previousPath]);
+      if (oldPhotoError) console.warn('Foto lama belum terhapus dari storage:',oldPhotoError.message);
+    }
     $('avatarInput').value = '';
     if (avatarPreviewReader && avatarPreviewReader.readyState === FileReader.LOADING) {
       avatarPreviewReader.abort();
