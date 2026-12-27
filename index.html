@@ -269,6 +269,9 @@ select option{background:#181818}
   background:#333;
   border:2px solid var(--gold);
 }
+.avatar-preview-wrap{margin-top:8px}
+.avatar-preview{width:104px;height:104px;display:block;margin:0 auto}
+.avatar-preview-wrap[hidden]{display:none}
 .profile-layout{
   display:grid;
   grid-template-columns:250px 1fr;
@@ -506,10 +509,16 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
           <h3 id="profileName">Nama anggota</h3>
           <div class="muted small" id="profileRole">Anggota</div>
           <div style="margin-top:15px">
-            <label class="small muted">Ganti foto profil</label>
+            <label class="small muted" for="avatarInput">Pilih foto profil</label>
             <input id="avatarInput" type="file" accept="image/*">
+            <div id="avatarPreviewWrap" class="avatar-preview-wrap" hidden>
+              <div class="small muted" style="margin:10px 0 6px">Pratinjau foto baru</div>
+              <img id="avatarPreview" class="avatar avatar-preview" alt="Pratinjau foto profil baru">
+              <div class="small muted" style="margin-top:6px">Foto belum disimpan.</div>
+              <button id="cancelAvatarBtn" type="button" class="btn btn-secondary btn-block" style="margin-top:8px">Batal / Pilih Ulang</button>
+            </div>
           </div>
-          <button id="uploadAvatarBtn" class="btn btn-block" style="margin-top:10px">Unggah Foto</button>
+          <button id="uploadAvatarBtn" class="btn btn-block" style="margin-top:10px">Simpan Foto</button>
         </div>
         <div class="card">
           <h3>Informasi Anggota</h3>
@@ -1000,36 +1009,78 @@ function showPage(page) {
 }
 
 document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
-  button.addEventListener('click',() => showPage(button.dataset.page));
-});
-$('mobileMenu').onclick = () => $('sidebar').classList.toggle('open');
+  button.addEventListener('click',() => showPage(button.dataset.palet avatarPreviewUrl = null;
 
-/* =========================================================
-   PROFIL: HANYA WHATSAPP DAN FOTO YANG DAPAT DIUBAH
-   ========================================================= */
-
-$('profileForm').addEventListener('submit',async event => {
-  event.preventDefault();
-  const {error} = await supabaseClient
-    .from('profiles')
-    .update({whatsapp:$('profileWhatsapp').value.trim()})
-    .eq('id',currentUser.id);
-
-  if (error) {
-    alert('Gagal menyimpan: '+error.message);
+$('avatarInput').addEventListener('change', () => {
+  const file = $('avatarInput').files[0];
+  if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+  avatarPreviewUrl = null;
+  $('avatarPreviewWrap').hidden = true;
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    $('avatarInput').value = '';
+    alert('File harus berupa gambar.');
     return;
   }
-  currentProfile.whatsapp = $('profileWhatsapp').value.trim();
-  alert('Nomor WhatsApp berhasil diperbarui.');
+  if (file.size > 3*1024*1024) {
+    $('avatarInput').value = '';
+    alert('Ukuran foto maksimal 3 MB.');
+    return;
+  }
+  avatarPreviewUrl = URL.createObjectURL(file);
+  $('avatarPreview').src = avatarPreviewUrl;
+  $('avatarPreviewWrap').hidden = false;
 });
+
+$('cancelAvatarBtn').onclick = () => {
+  $('avatarInput').value = '';
+  $('avatarPreview').removeAttribute('src');
+  $('avatarPreviewWrap').hidden = true;
+  if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+  avatarPreviewUrl = null;
+};
 
 $('uploadAvatarBtn').onclick = async () => {
   const file = $('avatarInput').files[0];
-  if (!file) return alert('Pilih foto terlebih dahulu.');
+  if (!file) return alert('Pilih foto dan periksa pratinjaunya terlebih dahulu.');
   if (!file.type.startsWith('image/')) return alert('File harus berupa gambar.');
   if (file.size > 3*1024*1024) return alert('Ukuran foto maksimal 3 MB.');
 
-  const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  const button = $('uploadAvatarBtn');
+  button.disabled = true;
+  button.textContent = 'Menyimpan...';
+  try {
+    const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+    const {error:uploadError} = await supabaseClient.storage
+      .from('avatars').upload(path,file,{upsert:true});
+    if (uploadError) {
+      alert('Gagal mengunggah foto: '+uploadError.message);
+      return;
+    }
+
+    const {data} = supabaseClient.storage.from('avatars').getPublicUrl(path);
+    const {error:updateError} = await supabaseClient
+      .from('profiles')
+      .update({avatar_url:data.publicUrl})
+      .eq('id',currentUser.id);
+    if (updateError) {
+      alert('Foto terunggah, tetapi profil gagal diperbarui: '+updateError.message);
+      return;
+    }
+
+    currentProfile.avatar_url = data.publicUrl;
+    renderProfile();
+    $('avatarInput').value = '';
+    $('avatarPreview').removeAttribute('src');
+    $('avatarPreviewWrap').hidden = true;
+    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+    avatarPreviewUrl = null;
+    alert('Foto profil berhasil diperbarui.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Simpan Foto';
+  }
+};e.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
   const {error:uploadError} = await supabaseClient.storage
     .from('avatars').upload(path,file,{upsert:true});
 
