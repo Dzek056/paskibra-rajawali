@@ -460,7 +460,6 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
 
     <div class="nav-label">MENU UTAMA</div>
     <button class="nav-btn active" data-page="home"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span>Beranda</button>
-    <button class="nav-btn" data-page="profile"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profil Saya</button>
     <button class="nav-btn" data-page="kta"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16c.8-1.5 4.2-1.5 5 0M14 10h4M14 14h4"/></svg></span>Kartu Anggota</button>
     <button class="nav-btn" data-page="attendance"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8M9 3h6v3H9z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="m8 13 2.5 2.5L16 10"/></svg></span>Absensi</button>
     <button class="nav-btn" data-page="schedules"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg></span>Jadwal</button>
@@ -478,6 +477,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
     <hr>
     <button id="logoutBtn" class="nav-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span>Keluar</button>
   </aside>
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
   <main class="main">
     <header class="topbar">
@@ -1049,10 +1049,16 @@ $('mobileMenu').addEventListener('click', () => {
   const isOpen = $('sidebar').classList.toggle('open');
   $('sidebarBackdrop').classList.toggle('active', isOpen);
 });
-$('sidebarBackdrop').addEventListener('click', () => {
+$('sidebarBackdrop').addEventListener('click', () => closeMobileSidebar());
+function closeMobileSidebar() {
   $('sidebar').classList.remove('open');
   $('sidebarBackdrop').classList.remove('active');
-});
+}
+document.addEventListener('pointerdown', event => {
+  if (!$('sidebar').classList.contains('open')) return;
+  if ($('sidebar').contains(event.target) || $('mobileMenu').contains(event.target)) return;
+  closeMobileSidebar();
+}, true);
 $('topProfileBtn').addEventListener('click', () => showPage('profile'));
 
 let avatarPreviewUrl = null;
