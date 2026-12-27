@@ -188,12 +188,24 @@ select option{background:#181818}
 }
 .topbar h1{font-size:25px;margin:0}
 .user-chip{
-  background:#202020;
-  border:1px solid var(--border);
-  padding:9px 13px;
-  border-radius:30px;
-  color:#ddd;
-  font-size:12px;
+  display:flex;align-items:center;gap:9px;
+  background:#202020;border:1px solid var(--border);
+  padding:6px 11px 6px 6px;border-radius:30px;
+  color:#ddd;font-size:12px;text-align:left;
+}
+.user-chip img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#333;border:1px solid var(--gold)}
+.user-chip span{display:block}
+.user-chip strong{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-chip small{display:block;color:#999;font-size:10px;margin-top:2px}
+.user-chip:hover{border-color:var(--gold);background:#282828}
+.sidebar-backdrop{display:none}
+@media(max-width:650px){
+  .sidebar-backdrop.active{display:block;position:fixed;inset:0;background:#0009;z-index:4}
+  .sidebar{z-index:5}
+  .topbar{gap:8px}
+  .user-chip{padding:5px 8px 5px 5px;max-width:155px}
+  .user-chip img{width:30px;height:30px}
+  .user-chip strong{max-width:95px;font-size:11px}
 }
 .page-section{display:none}
 .page-section.active{display:block}
@@ -473,7 +485,10 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
         <button id="mobileMenu" class="btn btn-secondary mobile-menu">☰</button>
         <h1 id="pageTitle">Beranda</h1>
       </div>
-      <div class="user-chip" id="topUser">Anggota</div>
+      <button class="user-chip" id="topProfileBtn" type="button" aria-label="Buka profil saya">
+        <img id="topProfileAvatar" src="logo.png" alt="">
+        <span><strong id="topUser">Profil Saya</strong><small>Lihat profil</small></span>
+      </button>
     </header>
 
     <!-- BERANDA -->
@@ -927,7 +942,8 @@ function renderProfile() {
   $('summaryStatus').textContent = 'Disetujui';
   $('profileName').textContent = p.full_name || '-';
   $('profileRole').textContent = roleLabel(p.role);
-  $('topUser').textContent = roleLabel(p.role);
+  $('topUser').textContent = p.full_name || 'Profil Saya';
+  $('topProfileAvatar').src = p.avatar_url || 'logo.png';
   $('profileFullName').value = p.full_name || '';
   $('profileUsername').value = p.username || '';
   $('profileNia').value = p.nia || '';
@@ -1009,6 +1025,7 @@ function showPage(page) {
   document.querySelector(`.nav-btn[data-page="${page}"]`)?.classList.add('active');
   $('pageTitle').textContent = pageNames[page] || 'Portal';
   $('sidebar').classList.remove('open');
+  $('sidebarBackdrop').classList.remove('active');
 
   if (page === 'attendance') loadAttendance();
   if (page === 'schedules') loadSchedules();
@@ -1027,6 +1044,16 @@ function showPage(page) {
 document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
   button.addEventListener('click',() => showPage(button.dataset.page));
 });
+
+$('mobileMenu').addEventListener('click', () => {
+  const isOpen = $('sidebar').classList.toggle('open');
+  $('sidebarBackdrop').classList.toggle('active', isOpen);
+});
+$('sidebarBackdrop').addEventListener('click', () => {
+  $('sidebar').classList.remove('open');
+  $('sidebarBackdrop').classList.remove('active');
+});
+$('topProfileBtn').addEventListener('click', () => showPage('profile'));
 
 let avatarPreviewUrl = null;
 
