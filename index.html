@@ -109,17 +109,16 @@ button,input,select {
 }
 
 .logo {
-  width:55px;
-  height:55px;
-  display:grid;
-  place-items:center;
-  border:2px solid var(--gold);
-  border-radius:50%;
-  color:var(--gold-light);
-  font-family:'Cinzel',serif;
-  font-size:24px;
-  font-weight:800;
-  box-shadow:0 0 20px rgba(212,175,55,.2);
+  width: 62px;
+  height: 70px;
+  object-fit: contain;
+  display: block;
+  padding: 3px;
+  background: #ffffff;
+  border: 1px solid var(--gold);
+  border-radius: 9px;
+  box-shadow: 0 0 18px rgba(212,175,55,.2);
+  flex-shrink: 0;
 }
 
 .brand-name {
@@ -372,6 +371,52 @@ button,input,select {
   .form-grid {grid-template-columns:1fr}
   .form-heading h2 {font-size:27px}
 }
+  /* PENYESUAIAN WARNA RAJAWALI */
+
+.brand-panel {
+  background:
+    radial-gradient(ellipse at 70% 45%, rgba(200,16,46,.18), transparent 55%),
+    radial-gradient(ellipse at 10% 90%, rgba(212,175,55,.07), transparent 45%),
+    #080808;
+}
+
+.form-panel {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(200,16,46,.09), transparent 45%),
+    radial-gradient(ellipse at 0% 100%, rgba(212,175,55,.05), transparent 45%),
+    #0b0b0b;
+}
+
+.brand-name span,
+.eyebrow,
+.switch-text button {
+  color: #c8102e;
+}
+
+.logo {
+  border-color: #c8102e;
+}
+
+.red-line {
+  background: #c8102e;
+  box-shadow: 0 0 12px rgba(200,16,46,.3);
+}
+
+.primary-btn {
+  background: linear-gradient(110deg, #a00020, #c8102e, #ed294b);
+  border: 1px solid #ed294b;
+  color: #ffffff;
+}
+
+.primary-btn:hover {
+  box-shadow: 0 8px 25px rgba(200,16,46,.25);
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: #c8102e;
+  box-shadow: 0 0 0 3px rgba(200,16,46,.12);
+}
 </style>
 </head>
 
@@ -381,7 +426,7 @@ button,input,select {
 <section class="brand-panel">
 
   <div class="brand-top">
-    <div class="logo">R</div>
+   <img class="logo" src="logo.webp" alt="Logo Paskibra Rajawali">
     <div class="brand-name">
       PASKIBRA RAJAWALI
       <span>MEMBER PORTAL</span>
