@@ -737,7 +737,19 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       </div>
     </section>
 
-    <section id="page-organization" class="page-section"><div class="section-head"><h2>Struktur Organisasi</h2><span id="activePeriodLabel" class="badge gold"></span></div><div class="card"><div id="organizationList">Memuat...</div></div></section>
+    <section id="page-organization" class="page-section">
+<div class="section-head"><h2>Struktur Organisasi</h2><span id="activePeriodLabel" class="badge gold"></span></div>
+<div id="orgAdminPanel" class="card hidden">
+<h3>Administrasi Struktur</h3>
+<div class="grid">
+<div class="card"><h3>Periode Kepengurusan</h3><form id="orgPeriodForm"><div class="form-group"><label>Nama periode</label><input id="orgPeriodName" placeholder="Contoh: Masa Bakti 2027–2028" required></div><div class="form-group"><label>Tanggal mulai</label><input id="orgPeriodStart" type="date" required></div><div class="form-group"><label>Tanggal akhir (opsional)</label><input id="orgPeriodEnd" type="date"></div><button class="btn" type="submit">Aktifkan Periode</button></form></div>
+<div class="card"><h3>Daftar Jabatan</h3><form id="orgPositionForm"><div class="form-group"><label>Nama jabatan</label><input id="orgPositionName" placeholder="Contoh: Sekretaris" required></div><div class="form-group"><label>Keterangan</label><input id="orgPositionDescription"></div><div class="form-group"><label>Urutan tampil</label><input id="orgPositionOrder" type="number" value="0"></div><button class="btn" type="submit">Tambah Jabatan</button></form><div id="orgPositionList"></div></div>
+</div>
+<div class="card"><h3>Tempatkan Anggota</h3><form id="orgAssignForm"><div class="form-group"><label>Anggota aktif</label><select id="orgMemberSelect" required><option value="">Pilih anggota</option></select></div><div class="form-group"><label>Jabatan</label><select id="orgPositionSelect" required><option value="">Pilih jabatan</option></select></div><div class="form-group"><label>Tanggal mulai</label><input id="orgAssignDate" type="date"></div><button class="btn" type="submit">Simpan Penempatan</button></form></div>
+<div id="orgAdminMessage" class="message hidden"></div>
+</div>
+<div class="card"><h3>Susunan Kepengurusan</h3><div id="organizationList">Memuat...</div></div>
+</section>
     <section id="page-notifications" class="page-section"><div class="section-head"><h2>Notifikasi</h2></div><div id="notificationList"></div></section>
     <section id="page-archives" class="page-section"><div class="section-head"><h2>Arsip Organisasi</h2><button id="addArchiveBtn" class="btn hidden">+ Tambah Arsip</button></div><div id="archiveFormCard" class="card hidden"><form id="archiveForm"><div class="form-group"><label>Judul</label><input id="archiveTitle" required></div><div class="form-group"><label>Keterangan</label><textarea id="archiveDescription"></textarea></div><div class="form-group"><label>Kategori</label><select id="archiveCategory"><option>Dokumen</option><option>Surat</option><option>Foto</option><option>Laporan</option></select></div><div class="form-group"><label>File</label><input id="archiveFile" type="file"></div><button class="btn">Simpan</button><button class="btn btn-secondary" type="button" id="cancelArchive">Batal</button></form></div><div id="archiveList"></div></section>
     <section id="page-statistics" class="page-section"><div class="section-head"><h2>Statistik Keanggotaan</h2></div><div id="membershipStats" class="grid"></div></section>
@@ -1628,7 +1640,34 @@ async function deleteGallery(id) {
    ========================================================= */
 
 
-async function loadOrganization(){const {data,error}=await supabaseClient.rpc('get_organization_roster');if(error){$('organizationList').textContent=error.message;return;}const rows=data||[];$('activePeriodLabel').textContent=rows.find(x=>x.period_name)?.period_name||'Belum ada periode aktif';$('organizationList').innerHTML=rows.length?rows.map(x=>'<div class="list-item row"><img class="avatar" style="width:52px;height:52px" src="'+escapeHTML(x.avatar_url||'logo.png')+'"><div style="flex:1"><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><div class="meta">'+escapeHTML(x.position_name||'Anggota')+' · '+escapeHTML(x.angkatan||'')+'</div></div></div>').join(''):'<div class="empty">Belum ada anggota.</div>';}
+let orgPeriodsCache=[],orgPositionsCache=[],orgMembersCache=[];
+function canManageOrganization(){return ['pelatih','ketua','wakil_ketua'].includes(currentProfile?.role);}
+function showOrgAdminMessage(message,type='error'){const el=$('orgAdminMessage');el.textContent=message;el.className='message '+type;}
+async function loadOrganization(){
+ const {data,error}=await supabaseClient.rpc('get_organization_roster');
+ if(error){$('organizationList').textContent=error.message;return;}
+ const rows=data||[];
+ $('activePeriodLabel').textContent=rows.find(x=>x.period_name)?.period_name||'Belum ada periode aktif';
+ $('organizationList').innerHTML=rows.length?rows.map(x=>'<div class="list-item row"><img class="avatar" style="width:52px;height:52px" src="'+escapeHTML(x.avatar_url||'logo.png')+'"><div style="flex:1"><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><div class="meta">'+escapeHTML(x.position_name||'Anggota')+' · '+escapeHTML(x.angkatan||'')+'</div></div></div>').join(''):'<div class="empty">Belum ada anggota dalam struktur.</div>';
+ $('orgAdminPanel').classList.toggle('hidden',!canManageOrganization());
+ if(canManageOrganization()) await loadOrgAdminData();
+}
+async function loadOrgAdminData(){
+ const [p,q,m]=await Promise.all([
+  supabaseClient.from('organization_periods').select('*').order('start_date',{ascending:false}),
+  supabaseClient.from('organization_positions').select('*').order('sort_order'),
+  supabaseClient.rpc('get_member_directory')
+ ]);
+ if(p.error||q.error||m.error){showOrgAdminMessage((p.error||q.error||m.error).message);return;}
+ orgPeriodsCache=p.data||[];orgPositionsCache=(q.data||[]).filter(x=>x.is_active);orgMembersCache=m.data||[];
+ $('orgPositionList').innerHTML=orgPositionsCache.length?orgPositionsCache.map(x=>'<div class="list-item row between"><span>'+escapeHTML(x.name)+'</span><button class="btn btn-secondary" type="button" onclick="disableOrgPosition(\''+x.id+'\')">Nonaktifkan</button></div>').join(''):'<div class="empty">Belum ada jabatan.</div>';
+ $('orgPositionSelect').innerHTML='<option value="">Pilih jabatan</option>'+orgPositionsCache.map(x=>'<option value="'+x.id+'">'+escapeHTML(x.name)+'</option>').join('');
+ $('orgMemberSelect').innerHTML='<option value="">Pilih anggota</option>'+orgMembersCache.map(x=>'<option value="'+x.id+'">'+escapeHTML(x.full_name)+' · '+escapeHTML(x.angkatan||'')+'</option>').join('');
+}
+window.disableOrgPosition=async id=>{if(!confirm('Nonaktifkan jabatan ini? Riwayat penempatan tetap disimpan.'))return;const {error}=await supabaseClient.rpc('manage_disable_org_position',{p_id:id});if(error)return showOrgAdminMessage(error.message);await loadOrgAdminData();showOrgAdminMessage('Jabatan dinonaktifkan.','success');};
+$('orgPeriodForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManageOrganization())return;const {error}=await supabaseClient.rpc('manage_create_org_period',{p_name:$('orgPeriodName').value.trim(),p_start_date:$('orgPeriodStart').value,p_end_date:$('orgPeriodEnd').value||null});if(error)return showOrgAdminMessage(error.message);$('orgPeriodForm').reset();showOrgAdminMessage('Periode baru berhasil diaktifkan.','success');await loadOrganization();});
+$('orgPositionForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManageOrganization())return;const {error}=await supabaseClient.rpc('manage_save_org_position',{p_name:$('orgPositionName').value.trim(),p_description:$('orgPositionDescription').value.trim()||null,p_sort_order:Number($('orgPositionOrder').value)||0,p_id:null});if(error)return showOrgAdminMessage(error.message);$('orgPositionForm').reset();$('orgPositionOrder').value=0;await loadOrgAdminData();showOrgAdminMessage('Jabatan berhasil ditambahkan.','success');});
+$('orgAssignForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManageOrganization())return;const period=orgPeriodsCache.find(x=>x.is_active);if(!period)return showOrgAdminMessage('Buat atau aktifkan periode terlebih dahulu.');const {error}=await supabaseClient.rpc('manage_assign_org_member',{p_period_id:period.id,p_position_id:$('orgPositionSelect').value,p_profile_id:$('orgMemberSelect').value,p_start_date:$('orgAssignDate').value||new Date().toISOString().slice(0,10)});if(error)return showOrgAdminMessage(error.message);$('orgAssignForm').reset();await loadOrganization();showOrgAdminMessage('Anggota berhasil ditempatkan.','success');});
 async function loadNotifications(){const {data,error}=await supabaseClient.rpc('get_my_notifications');if(error){$('notificationList').textContent=error.message;return;}$('notificationList').innerHTML=data?.length?data.map(n=>'<div class="list-item"><div class="row between"><h3>'+escapeHTML(n.title)+'</h3><span class="badge">'+(n.is_read?'Dibaca':'Baru')+'</span></div><p>'+escapeHTML(n.message)+'</p><div class="meta">'+escapeHTML(formatDate(n.created_at))+'</div>'+(n.is_read?'':'<button class="btn btn-secondary" onclick="markNotificationRead(\''+n.id+'\')">Tandai dibaca</button>')+'</div>').join(''):'<div class="empty">Belum ada notifikasi.</div>';}
 async function markNotificationRead(id){const {error}=await supabaseClient.rpc('mark_notification_read',{target_notification_id:id});if(error)return alert(error.message);loadNotifications();}
 window.markNotificationRead=markNotificationRead;
