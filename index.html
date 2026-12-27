@@ -2,268 +2,200 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Paskibra Rajawali | Portal Anggota</title>
-  <meta name="description" content="Portal resmi anggota Paskibra Rajawali.">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paskibra Rajawali | Portal Anggota</title>
+<meta name="description" content="Portal anggota resmi Paskibra Rajawali.">
 
-  <style>
-    :root {
-      --black: #080808;
-      --panel: #111111;
-      --red: #c8102e;
-      --red-light: #ed294b;
-      --white: #ffffff;
-      --silver: #c5c8ce;
-      --muted: #999999;
-    }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      min-height: 100vh;
-      background: var(--black);
-      color: var(--white);
-      font-family: 'Montserrat', sans-serif;
-    }
-
-    .page {
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .brand-panel {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 55px;
-      background:
-        radial-gradient(ellipse at 70% 45%, rgba(200,16,46,.20), transparent 55%),
-        radial-gradient(ellipse at 10% 90%, rgba(212,175,55,.07), transparent 45%),
-        #080808;
-      border-right: 1px solid #242424;
-    }
-
-    .brand-top {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-   .logo {
-  width: 68px;
-  height: 76px;
-  object-fit: contain;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
+<style>
+:root {
+  --red: #c8102e;
+  --black: #090909;
+  --panel: #151515;
+  --white: #f5f5f5;
+  --muted: #aaa;
+  --gold: #b99a52;
 }
 
-    .brand-name {
-      font-family: 'Cinzel', serif;
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
+* { box-sizing: border-box; }
 
-    .brand-name span { color: var(--red-light); }
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--white);
+  font-family: Arial, sans-serif;
+}
 
-    .brand-content { position: relative; z-index: 1; }
+.hidden { display: none !important; }
 
-    .eyebrow {
-      color: var(--red-light);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 4px;
-      margin-bottom: 20px;
-    }
+button, input, select { font: inherit; }
 
-    .brand-content h1 {
-      font-family: 'Cinzel', serif;
-      font-size: clamp(35px, 4vw, 58px);
-      line-height: 1.2;
-      margin-bottom: 22px;
-    }
+button {
+  cursor: pointer;
+  border: 0;
+}
 
-    .brand-content h1 span { color: var(--red-light); }
-
-    .brand-content p {
-      max-width: 430px;
-      color: var(--silver);
-      font-size: 14px;
-      line-height: 1.9;
-    }
-
-    .red-line {
-      width: 65px;
-      height: 4px;
-      background: var(--red);
-      margin: 25px 0;
-    }
-
-    .brand-bottom {
-      color: #777;
-      font-size: 10px;
-      letter-spacing: 2px;
-    }
-
-    .form-panel {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 45px 30px;
-      background:
-        radial-gradient(ellipse at 100% 0%, rgba(200,16,46,.09), transparent 45%),
-        radial-gradient(ellipse at 0% 100%, rgba(212,175,55,.04), transparent 45%),
-        #0b0b0b;
-    }
-
-    .form-box { width: 100%; max-width: 430px; }
-
-    .form-heading { margin-bottom: 30px; }
-
-    .form-heading .eyebrow {
-      margin-bottom: 12px;
-      letter-spacing: 3px;
-    }
-
-    .form-heading h2 {
-      font-family: 'Cinzel', serif;
-      font-size: 30px;
-      margin-bottom: 10px;
-    }
-
-    .form-heading p {
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 15px;
-    }
-
-    .field { margin-bottom: 17px; }
-    .field.full { grid-column: 1 / -1; }
-
-    .field label {
-      display: block;
-      color: var(--silver);
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 9px;
-    }
-
-    .field input, .field select {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #333;
-      border-radius: 7px;
-      outline: none;
-      background: #151515;
-      color: white;
-      font-family: inherit;
-      font-size: 12px;
-    }
-
-    .field input:focus, .field select:focus {
-      border-color: var(--red);
-      box-shadow: 0 0 0 3px rgba(200,16,46,.12);
-    }
-
-    .field select option { background: #151515; }
-
-    .primary-btn {
-      width: 100%;
-      padding: 15px;
-      border: 1px solid var(--red-light);
-      border-radius: 7px;
-      background: linear-gradient(110deg, #a00020, #c8102e, #ed294b);
-      color: white;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      cursor: pointer;
-      margin-top: 5px;
-    }
-
-    .primary-btn:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    .switch-text {
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      margin-top: 24px;
-    }
-
-    .switch-text button {
-      border: none;
-      background: none;
-      color: var(--red-light);
-      font: inherit;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .notice {
-      display: none;
-      padding: 13px;
-      border-radius: 7px;
-      font-size: 12px;
-      line-height: 1.6;
-      margin-bottom: 18px;
-    }
-
-    .notice.show { display: block; }
-    .notice.error { background: #39151b; color: #ffb7c1; }
-    .notice.success { background: #153323; color: #b4f0c8; }
-
-    .hidden { display: none !important; }
-
-    @media(max-width: 800px) {
-      .page { grid-template-columns: 1fr; }
-      .brand-panel { padding: 30px; min-height: 280px; }
-      .brand-content h1 { font-size: 35px; }
-      .brand-bottom { margin-top: 35px; }
-      .form-panel { padding: 40px 25px; }
-    }
-
-    @media(max-width: 430px) {
-      .form-grid { grid-template-columns: 1fr; }
-      .field.full { grid-column: auto; }
-      .form-heading h2 { font-size: 27px; }
-      .brand-panel { min-height: 260px; }
-    }
-    
-/* DASHBOARD PASKIBRA RAJAWALI */
-
-#dashboard {
+.page {
   min-height: 100vh;
-  background: #080808;
-  color: #fff;
-  font-family: 'Montserrat', sans-serif;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
+
+.brand-panel {
+  padding: 55px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 70% 45%, rgba(200,16,46,.22), transparent 55%),
+    radial-gradient(ellipse at 10% 90%, rgba(185,154,82,.12), transparent 45%),
+    #101010;
+}
+
+.brand-logo {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  margin-bottom: 28px;
+}
+
+.brand-panel h1 {
+  font-size: clamp(32px, 5vw, 55px);
+  margin: 0 0 12px;
+  letter-spacing: 2px;
+}
+
+.brand-panel h1 span { color: var(--red); }
+
+.brand-panel p {
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 430px;
+}
+
+.brand-line {
+  width: 65px;
+  height: 4px;
+  background: var(--red);
+  margin: 20px 0;
+}
+
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px 22px;
+  background: #0b0b0b;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 35px;
+  background: var(--panel);
+  border: 1px solid #292929;
+  border-radius: 15px;
+}
+
+.auth-card h2 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 27px;
+  line-height: 1.6;
+}
+
+.field { margin-bottom: 16px; }
+
+.field label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: #ddd;
+}
+
+.field input, .field select {
+  width: 100%;
+  padding: 13px;
+  color: white;
+  background: #090909;
+  border: 1px solid #383838;
+  border-radius: 7px;
+  outline: none;
+}
+
+.field input:focus, .field select:focus {
+  border-color: var(--red);
+}
+
+.field select option { background: #111; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+
+.primary-btn {
+  width: 100%;
+  padding: 14px;
+  color: white;
+  background: var(--red);
+  border-radius: 7px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.primary-btn:hover { background: #a90d27; }
+
+.switch-text {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 22px;
+}
+
+.switch-text button {
+  color: #ff526d;
+  background: none;
+  font-weight: bold;
+}
+
+.notice {
+  display: none;
+  padding: 12px;
+  margin-bottom: 16px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notice.show { display: block; }
+.notice.success {
+  color: #a5e6b4;
+  background: #12321d;
+}
+.notice.error {
+  color: #ffb4b4;
+  background: #401919;
+}
+
+/* DASHBOARD */
+
+#dashboard { min-height: 100vh; }
 
 .dashboard-sidebar {
   width: 260px;
-  height: 100vh;
   position: fixed;
-  left: 0;
-  top: 0;
+  inset: 0 auto 0 0;
   padding: 25px 18px;
-  background: #101010;
+  background: #111;
   border-right: 1px solid #292929;
   display: flex;
   flex-direction: column;
@@ -273,298 +205,306 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid #292929;
+  padding: 0 5px 28px;
+  border-bottom: 1px solid #303030;
 }
 
 .dashboard-brand img {
-  width: 48px;
-  height: 55px;
+  width: 58px;
+  height: 62px;
   object-fit: contain;
 }
 
-.dashboard-brand strong,
-.dashboard-brand span {
+.dashboard-brand strong {
   display: block;
-  font-family: 'Cinzel', serif;
-  font-size: 13px;
+  font-size: 15px;
+  letter-spacing: 1px;
 }
 
 .dashboard-brand span {
-  color: #ed294b;
+  display: block;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 2px;
   margin-top: 4px;
 }
 
 .sidebar-label {
   color: #777;
   font-size: 10px;
-  font-weight: 800;
   letter-spacing: 2px;
-  margin: 30px 10px 15px;
+  margin: 28px 10px 13px;
 }
 
 .dashboard-menu {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 7px;
 }
 
 .menu-item {
-  padding: 14px 13px;
-  color: #aaa;
-  font-size: 12px;
-  border-radius: 6px;
+  padding: 13px 14px;
+  color: #bbb;
+  border-radius: 7px;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.menu-item.active {
-  background: #36121b;
-  color: #fff;
-  border-left: 3px solid #c8102e;
-}
-
-.menu-item:hover {
-  background: #241116;
-  color: #fff;
+.menu-item.active, .menu-item:hover {
+  background: rgba(200,16,46,.16);
+  color: white;
+  border-left: 3px solid var(--red);
 }
 
 .logout-btn {
   margin-top: auto;
   padding: 13px;
-  border: 1px solid #c8102e;
-  border-radius: 6px;
-  color: #fff;
-  background: transparent;
-  cursor: pointer;
+  color: #ff9ba9;
+  background: #32151b;
+  border-radius: 7px;
 }
 
 .dashboard-content {
   margin-left: 260px;
-  padding: 40px;
+  padding: 35px;
 }
 
 .dashboard-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 35px;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.eyebrow {
+  color: var(--red);
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
 }
 
 .dashboard-header h1 {
-  font-family: 'Cinzel', serif;
-  font-size: 30px;
+  font-size: 29px;
+  margin: 0;
 }
 
-#dashboardRole {
-  color: #ed294b;
+.role-label {
+  color: var(--gold);
+  border: 1px solid #66552e;
+  border-radius: 20px;
+  padding: 9px 14px;
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-weight: bold;
 }
 
 .welcome-card {
   padding: 35px;
-  border: 1px solid #49202a;
+  border: 1px solid #48202a;
   border-radius: 12px;
   background:
-    radial-gradient(ellipse at 90% 20%, rgba(200,16,46,.25), transparent 55%),
-    #151010;
+    radial-gradient(ellipse at 90% 20%, rgba(200,16,46,.2), transparent 55%),
+    #171111;
 }
 
 .welcome-card p {
-  color: #ed294b;
-  font-size: 10px;
-  letter-spacing: 3px;
-  font-weight: 800;
+  color: #aaa;
+  font-size: 12px;
+  letter-spacing: 2px;
 }
 
 .welcome-card h2 {
-  font-family: 'Cinzel', serif;
-  font-size: 27px;
-  margin: 13px 0;
+  font-size: 29px;
+  margin: 10px 0;
 }
 
-.welcome-card div {
-  color: #bbb;
-  font-size: 13px;
+.welcome-card #dashboardName {
+  color: #ddd;
 }
 
 .section-title {
-  font-family: 'Cinzel', serif;
-  font-size: 18px;
-  margin: 35px 0 18px;
+  font-size: 19px;
+  margin: 32px 0 16px;
 }
 
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 15px;
 }
 
 .summary-card {
-  padding: 23px;
-  background: #141414;
+  background: #151515;
   border: 1px solid #292929;
-  border-radius: 9px;
+  border-radius: 10px;
+  padding: 22px;
 }
 
 .summary-card span {
   display: block;
   color: #999;
-  font-size: 11px;
+  font-size: 13px;
   margin-bottom: 12px;
 }
 
 .summary-card strong {
-  color: #ed294b;
   font-size: 19px;
+  color: white;
 }
 
 @media(max-width: 800px) {
+  .page { grid-template-columns: 1fr; }
+  .brand-panel {
+    padding: 35px 25px;
+    min-height: 280px;
+  }
+  .brand-logo {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 15px;
+  }
+  .auth-panel { padding: 25px 15px; }
+  .auth-card { padding: 25px 20px; }
   .dashboard-sidebar {
-    width: 100%;
-    height: auto;
     position: relative;
+    width: 100%;
+    min-height: auto;
   }
-
   .dashboard-menu {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr 1fr;
   }
-
-  .logout-btn {
-    margin-top: 20px;
-  }
-
+  .logout-btn { margin-top: 20px; }
   .dashboard-content {
     margin-left: 0;
-    padding: 25px 18px;
+    padding: 22px 16px;
   }
 }
 
 @media(max-width: 430px) {
-  .summary-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .dashboard-header h1 {
-    font-size: 24px;
-  }
-
-  .welcome-card {
-    padding: 23px;
-  }
+  .form-grid { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: 1fr; }
+  .welcome-card { padding: 24px; }
+  .welcome-card h2 { font-size: 23px; }
 }
-
-  </style>
+</style>
 </head>
 
 <body>
-  <main class="page">
-    <section class="brand-panel">
-      <div class="brand-top">
-        <img class="logo" src="logo.png" alt="Logo Paskibra Rajawali">
-        <div class="brand-name">PASKIBRA<br><span>RAJAWALI</span></div>
-      </div>
 
-      <div class="brand-content">
-        <div class="eyebrow">PORTAL RESMI ANGGOTA</div>
-        <h1>DISIPLIN.<br><span>TANGGUH.</span><br>BERKARAKTER.</h1>
-        <div class="red-line"></div>
-        <p>Wadah digital keluarga besar Paskibra Rajawali untuk informasi, kegiatan, dan administrasi keanggotaan.</p>
-      </div>
+<!-- HALAMAN LOGIN DAN PENDAFTARAN -->
+<main class="page">
+  <section class="brand-panel">
+    <img class="brand-logo" src="logo.png" alt="Logo Paskibra Rajawali">
+    <h1>PASKIBRA <span>RAJAWALI</span></h1>
+    <div class="brand-line"></div>
+    <p>
+      Portal resmi anggota Paskibra Rajawali.
+      Satu tempat untuk informasi anggota, kegiatan,
+      jadwal, dan administrasi organisasi.
+    </p>
+  </section>
 
-      <div class="brand-bottom">PASKIBRA RAJAWALI · SATU KELUARGA</div>
-    </section>
+  <section class="auth-panel">
+    <div class="auth-card">
 
-    <section class="form-panel">
-      <div class="form-box">
-        <div id="loginArea">
-          <div class="form-heading">
-            <div class="eyebrow">SELAMAT DATANG KEMBALI</div>
-            <h2>Masuk Akun</h2>
-            <p>Masuk menggunakan email dan kata sandi akun anggota kamu.</p>
+      <div id="loginForm">
+        <h2>Selamat Datang</h2>
+        <p class="subtitle">Masuk ke portal anggota Paskibra Rajawali.</p>
+
+        <div id="loginNotice" class="notice"></div>
+
+        <form id="loginFormElement">
+          <div class="field">
+            <label>Email</label>
+            <input id="loginEmail" type="email" required autocomplete="email">
           </div>
 
-          <div id="loginNotice" class="notice"></div>
-
-          <form id="loginForm">
-            <div class="field">
-              <label for="loginEmail">EMAIL</label>
-              <input id="loginEmail" type="email" placeholder="nama@email.com" required>
-            </div>
-            <div class="field">
-              <label for="loginPassword">KATA SANDI</label>
-              <input id="loginPassword" type="password" placeholder="Masukkan kata sandi" required>
-            </div>
-            <button class="primary-btn" type="submit">MASUK SEKARANG</button>
-          </form>
-
-          <div class="switch-text">
-            Belum memiliki akun?
-            <button type="button" onclick="showRegister()">Daftar sekarang</button>
-          </div>
-        </div>
-
-        <div id="registerArea" class="hidden">
-          <div class="form-heading">
-            <div class="eyebrow">KELUARGA RAJAWALI</div>
-            <h2>Pendaftaran</h2>
-            <p>Lengkapi data diri untuk mendaftar sebagai anggota.</p>
+          <div class="field">
+            <label>Password</label>
+            <input id="loginPassword" type="password" required autocomplete="current-password">
           </div>
 
-          <div id="registerNotice" class="notice"></div>
+          <button class="primary-btn" id="loginButton" type="submit">MASUK</button>
+        </form>
 
-          <form id="registerForm">
-            <div class="form-grid">
-              <div class="field full">
-                <label for="fullName">NAMA LENGKAP</label>
-                <input id="fullName" type="text" placeholder="Nama lengkap" required>
-              </div>
-              <div class="field">
-                <label for="username">USERNAME</label>
-                <input id="username" type="text" placeholder="Username" required>
-              </div>
-              <div class="field">
-                <label for="whatsapp">WHATSAPP</label>
-                <input id="whatsapp" type="tel" placeholder="08xxxxxxxxxx" required>
-              </div>
-              <div class="field">
-                <label for="angkatan">TAHUN ANGKATAN</label>
-                <input id="angkatan" type="number" min="2000" max="2100" placeholder="2026" required>
-              </div>
-              <div class="field">
-                <label for="kelas">KELAS</label>
-                <input id="kelas" type="text" placeholder="Contoh: XI IPA 1" required>
-              </div>
-              <div class="field full">
-                <label for="gender">JENIS KELAMIN</label>
-                <select id="gender" required>
-                  <option value="">Pilih jenis kelamin</option>
-                  <option value="Laki-laki">Laki-laki</option>
-                  <option value="Perempuan">Perempuan</option>
-                </select>
-              </div>
-              <div class="field full">
-                <label for="registerEmail">EMAIL</label>
-                <input id="registerEmail" type="email" placeholder="nama@email.com" required>
-              </div>
-              <div class="field full">
-                <label for="registerPassword">KATA SANDI (MINIMAL 8 KARAKTER)</label>
-                <input id="registerPassword" type="password" minlength="8" placeholder="Buat kata sandi" required>
-              </div>
-            </div>
-            <button class="primary-btn" type="submit">KIRIM PENDAFTARAN</button>
-          </form>
-
-          <div class="switch-text">
-            Sudah memiliki akun?
-            <button type="button" onclick="showLogin()">Masuk di sini</button>
-          </div>
+        <div class="switch-text">
+          Belum punya akun?
+          <button type="button" id="showRegisterButton">Daftar sekarang</button>
         </div>
       </div>
-    </section>
-  </main>
+
+      <div id="registerForm" class="hidden">
+        <h2>Daftar Anggota</h2>
+        <p class="subtitle">Isi data dengan benar untuk mendaftar sebagai anggota.</p>
+
+        <div id="registerNotice" class="notice"></div>
+
+        <form id="registerFormElement">
+          <div class="field">
+            <label>Nama lengkap</label>
+            <input id="regName" type="text" required>
+          </div>
+
+          <div class="field">
+            <label>Username</label>
+            <input id="regUsername" type="text" required>
+          </div>
+
+          <div class="field">
+            <label>Email</label>
+            <input id="regEmail" type="email" required autocomplete="email">
+          </div>
+
+          <div class="field">
+            <label>Nomor WhatsApp</label>
+            <input id="regWhatsapp" type="tel" required>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Tahun angkatan</label>
+              <input id="regAngkatan" type="number" min="2000" max="2100" required>
+            </div>
+
+            <div class="field">
+              <label>Kelas</label>
+              <input id="regKelas" type="text" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Jenis kelamin</label>
+            <select id="regGender" required>
+              <option value="">Pilih jenis kelamin</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Password</label>
+            <input id="regPassword" type="password" minlength="8" required autocomplete="new-password">
+          </div>
+
+          <div class="field">
+            <label>Konfirmasi password</label>
+            <input id="regConfirmPassword" type="password" minlength="8" required autocomplete="new-password">
+          </div>
+
+          <button class="primary-btn" id="registerButton" type="submit">KIRIM PENDAFTARAN</button>
+        </form>
+
+        <div class="switch-text">
+          Sudah punya akun?
+          <button type="button" id="showLoginButton">Login</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<!-- DASHBOARD -->
 <div id="dashboard" class="hidden">
   <aside class="dashboard-sidebar">
     <div class="dashboard-brand">
@@ -576,6 +516,7 @@
     </div>
 
     <div class="sidebar-label">MENU UTAMA</div>
+
     <nav class="dashboard-menu">
       <div class="menu-item active">Beranda</div>
       <div class="menu-item">Profil Saya</div>
@@ -586,7 +527,7 @@
       <div class="menu-item">Materi & Galeri</div>
     </nav>
 
-    <button class="logout-btn" onclick="logout()">Keluar</button>
+    <button class="logout-btn" id="logoutButton">Keluar</button>
   </aside>
 
   <section class="dashboard-content">
@@ -595,7 +536,7 @@
         <div class="eyebrow">PORTAL ANGGOTA</div>
         <h1>Beranda</h1>
       </div>
-      <div id="dashboardRole">ANGGOTA</div>
+      <div id="dashboardRole" class="role-label">ANGGOTA</div>
     </div>
 
     <div class="welcome-card">
@@ -605,6 +546,7 @@
     </div>
 
     <h2 class="section-title">Ringkasan</h2>
+
     <div class="summary-grid">
       <div class="summary-card">
         <span>Status Akun</span>
@@ -617,140 +559,199 @@
     </div>
   </section>
 </div>
-  <script>
-    const SUPABASE_URL = 'https://cprnvnwyauwehaukongn.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
 
-    const supabaseClient = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
+<script>
+const SUPABASE_URL = 'https://cprnvnwyauwehaukongn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const page = document.querySelector('.page');
+const dashboard = document.getElementById('dashboard');
+
+function showNotice(id, message, type) {
+  const element = document.getElementById(id);
+  element.textContent = message;
+  element.className = 'notice show ' + type;
+}
+
+function clearNotice(id) {
+  const element = document.getElementById(id);
+  element.textContent = '';
+  element.className = 'notice';
+}
+
+function showLogin() {
+  document.getElementById('loginForm').classList.remove('hidden');
+  document.getElementById('registerForm').classList.add('hidden');
+  clearNotice('loginNotice');
+  clearNotice('registerNotice');
+}
+
+function showRegister() {
+  document.getElementById('loginForm').classList.add('hidden');
+  document.getElementById('registerForm').classList.remove('hidden');
+  clearNotice('loginNotice');
+  clearNotice('registerNotice');
+}
+
+document.getElementById('showRegisterButton').addEventListener('click', showRegister);
+document.getElementById('showLoginButton').addEventListener('click', showLogin);
+
+async function openDashboard(user) {
+  const { data: profile, error } = await supabaseClient
+    .from('profiles')
+    .select('full_name, role, status')
+    .eq('id', user.id)
+    .single();
+
+  if (error || !profile) {
+    await supabaseClient.auth.signOut();
+    showLogin();
+    showNotice('loginNotice', 'Data profil tidak ditemukan. Hubungi Pelatih.', 'error');
+    return;
+  }
+
+  if (profile.status !== 'approved') {
+    await supabaseClient.auth.signOut();
+    page.classList.remove('hidden');
+    dashboard.classList.add('hidden');
+    showLogin();
+    showNotice(
+      'loginNotice',
+      'Akun kamu belum disetujui Pelatih. Silakan tunggu persetujuan.',
+      'error'
     );
+    return;
+  }
 
-    function showNotice(id, message, type) {
-      const notice = document.getElementById(id);
-      notice.textContent = message;
-      notice.className = 'notice show ' + type;
-    }
+  page.classList.add('hidden');
+  dashboard.classList.remove('hidden');
 
-    function showLogin() {
-      document.getElementById('loginArea').classList.remove('hidden');
-      document.getElementById('registerArea').classList.add('hidden');
-    }
+  document.getElementById('dashboardName').textContent =
+    profile.full_name || 'Anggota Rajawali';
 
-    function showRegister() {
-      document.getElementById('registerArea').classList.remove('hidden');
-      document.getElementById('loginArea').classList.add('hidden');
-    }
+  document.getElementById('dashboardRole').textContent =
+    (profile.role || 'anggota').toUpperCase();
 
-    document.getElementById('loginForm').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const button = event.currentTarget.querySelector('button[type="submit"]');
-      button.disabled = true;
-      button.textContent = 'MEMPROSES...';
+  document.getElementById('summaryRole').textContent =
+    profile.role || 'anggota';
+}
 
-      try {
-        const email = document.getElementById('loginEmail').value.trim();
-        const password = document.getElementById('loginPassword').value;
+// LOGIN
+document.getElementById('loginFormElement').addEventListener('submit', async function(event) {
+  event.preventDefault();
+  clearNotice('loginNotice');
 
-        const { data, error } = await supabaseClient.auth.signInWithPassword({
-          email, password
-        });
+  const button = document.getElementById('loginButton');
+  button.disabled = true;
+  button.textContent = 'MEMPROSES...';
 
-        if (error) throw error;
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
 
-        const { data: profile, error: profileError } = await supabaseClient
-          .from('profiles')
-          .select('full_name, role, status')
-          .eq('id', data.user.id)
-          .single();
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
 
-        if (profileError) throw profileError;
+  button.disabled = false;
+  button.textContent = 'MASUK';
 
-        if (profile.status !== 'approved') {
-          await supabaseClient.auth.signOut();
-          showNotice('loginNotice', 'Pendaftaran kamu masih menunggu persetujuan Pelatih.', 'error');
-          return;
-        }
+  if (error) {
+    showNotice('loginNotice', 'Login gagal: ' + error.message, 'error');
+    return;
+  }
 
-       document.querySelector('.page').classList.add('hidden');
+  await openDashboard(data.user);
+});
 
-document.getElementById('dashboard').classList.remove('hidden');
+// PENDAFTARAN
+document.getElementById('registerFormElement').addEventListener('submit', async function(event) {
+  event.preventDefault();
+  clearNotice('registerNotice');
 
-document.getElementById('dashboardName').textContent =
-  profile.full_name || 'Anggota Rajawali';
+  const password = document.getElementById('regPassword').value;
+  const confirmPassword = document.getElementById('regConfirmPassword').value;
 
-document.getElementById('dashboardRole').textContent =
-  (profile.role || 'anggota').toUpperCase();
+  if (password !== confirmPassword) {
+    showNotice('registerNotice', 'Konfirmasi password tidak sama.', 'error');
+    return;
+  }
 
-document.getElementById('summaryRole').textContent =
-  profile.role || 'Anggota';
-      } catch (error) {
-        showNotice('loginNotice', error.message || 'Terjadi kesalahan saat login.', 'error');
-      } finally {
-        button.disabled = false;
-        button.textContent = 'MASUK SEKARANG';
+  const button = document.getElementById('registerButton');
+  button.disabled = true;
+  button.textContent = 'MENGIRIM...';
+
+  const email = document.getElementById('regEmail').value.trim();
+
+  const { error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: document.getElementById('regName').value.trim(),
+        username: document.getElementById('regUsername').value.trim(),
+        whatsapp: document.getElementById('regWhatsapp').value.trim(),
+        angkatan: document.getElementById('regAngkatan').value,
+        kelas: document.getElementById('regKelas').value.trim(),
+        jenis_kelamin: document.getElementById('regGender').value
       }
-    });
+    }
+  });
 
-    document.getElementById('registerForm').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const button = event.currentTarget.querySelector('button[type="submit"]');
-      button.disabled = true;
-      button.textContent = 'MENGIRIM...';
+  button.disabled = false;
+  button.textContent = 'KIRIM PENDAFTARAN';
 
-      try {
-        const fullName = document.getElementById('fullName').value.trim();
-        const username = document.getElementById('username').value.trim();
-        const whatsapp = document.getElementById('whatsapp').value.trim();
-        const angkatan = document.getElementById('angkatan').value;
-        const kelas = document.getElementById('kelas').value.trim();
-        const gender = document.getElementById('gender').value;
-        const email = document.getElementById('registerEmail').value.trim();
-        const password = document.getElementById('registerPassword').value;
+  if (error) {
+    showNotice('registerNotice', 'Pendaftaran gagal: ' + error.message, 'error');
+    return;
+  }
 
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: window.location.origin + window.location.pathname,
-            data: {
-              full_name: fullName,
-              username,
-              whatsapp,
-              angkatan,
-              kelas,
-              jenis_kelamin: gender
-            }
-          }
-        });
+  document.getElementById('registerFormElement').reset();
 
-        if (error) throw error;
+  showNotice(
+    'registerNotice',
+    'Pendaftaran berhasil dikirim. Silakan cek email untuk konfirmasi jika diminta. Setelah itu, tunggu persetujuan Pelatih.',
+    'success'
+  );
+});
 
-        showNotice(
-          'registerNotice',
-          'Pendaftaran berhasil dikirim. Silakan cek email untuk konfirmasi jika diminta. Setelah itu, tunggu persetujuan Pelatih.',
-          'success'
-        );
-        event.currentTarget.reset();
-      } catch (error) {
-        showNotice('registerNotice', error.message || 'Pendaftaran gagal. Silakan coba lagi.', 'error');
-      } finally {
-        button.disabled = false;
-        button.textContent = 'KIRIM PENDAFTARAN';
-      }
-    });
-    async function logout() {
+// LOGOUT
+async function logout() {
+  const button = document.getElementById('logoutButton');
+  button.disabled = true;
+
   const { error } = await supabaseClient.auth.signOut();
+
+  button.disabled = false;
 
   if (error) {
     alert('Gagal keluar: ' + error.message);
     return;
   }
 
-  document.getElementById('dashboard').classList.add('hidden');
-  document.querySelector('.page').classList.remove('hidden');
+  dashboard.classList.add('hidden');
+  page.classList.remove('hidden');
   showLogin();
 }
-  </script>
+
+document.getElementById('logoutButton').addEventListener('click', logout);
+
+// MEMULIHKAN SESI SAAT HALAMAN DIMUAT ULANG
+async function checkExistingSession() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error || !data.session) return;
+
+  await openDashboard(data.session.user);
+}
+
+checkExistingSession();
+</script>
+
 </body>
 </html>
