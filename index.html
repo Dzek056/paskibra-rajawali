@@ -1699,6 +1699,11 @@ function renderMemberDirectory() {
           <td>${isCoach() && m.id !== currentUser.id ? `
             <div class="actions">
               ${m.status === 'pending' ? `
+                <select id="position-choice-${m.id}" onchange="toggleOtherPosition('${m.id}')" style="min-width:145px">
+                  <option value="Anggota">Anggota</option>
+                  <option value="__other__">Lainnya</option>
+                </select>
+                <input id="position-other-${m.id}" class="hidden" type="text" placeholder="Ketik jabatan" maxlength="80" style="min-width:145px">
                 <button class="btn btn-success" onclick="reviewMember('${m.id}','approved','anggota')">Setujui</button>
                 <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
               `:''}
@@ -1759,20 +1764,42 @@ async function setMemberActive(id,nextStatus) {
 }
 window.setMemberActive = setMemberActive;
 
+function toggleOtherPosition(id) {
+  const choice = $('position-choice-'+id)?.value;
+  const field = $('position-other-'+id);
+  if (!field) return;
+  field.classList.toggle('hidden', choice !== '__other__');
+  if (choice !== '__other__') field.value = '';
+}
+window.toggleOtherPosition = toggleOtherPosition;
+
 async function reviewMember(id,decision,role) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat melakukan persetujuan.');
   const label = decision === 'approved' ? 'menyetujui' : 'menolak';
-  if (!confirm(`Yakin ingin ${label} pendaftaran ini?`)) return;
-
-  const {error} = await supabaseClient.rpc('review_member',{
-    target_user_id:id,
-    decision,
-    assigned_role:role
-  });
-
+  let error;
+  if (decision === 'approved') {
+    const choice = $('position-choice-'+id)?.value || 'Anggota';
+    const custom = $('position-other-'+id)?.value.trim() || '';
+    const positionTitle = choice === '__other__' ? custom : choice;
+    if (!positionTitle) return alert('Silakan isi nama jabatan pada pilihan Lainnya.');
+    if (!confirm(`Yakin ingin menyetujui pendaftaran ini dengan jabatan ${positionTitle}?`)) return;
+    ({error} = await supabaseClient.rpc('review_member_with_position',{
+      target_user_id:id,
+      decision,
+      assigned_role:role,
+      position_title:positionTitle
+    }));
+  } else {
+    if (!confirm(`Yakin ingin ${label} pendaftaran ini?`)) return;
+    ({error} = await supabaseClient.rpc('review_member',{
+      target_user_id:id,
+      decision,
+      assigned_role:role
+    }));
+  }
   if (error) return alert('Gagal memproses anggota: '+error.message);
   alert('Data anggota berhasil diproses.');
-  loadMembers();
+  await loadMembers();
 }
 
 async function changeMemberRole(id) {
