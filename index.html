@@ -644,7 +644,7 @@ document.getElementById('showLoginButton').addEventListener('click', showLogin);
 async function openDashboard(user) {
   const { data: profile, error } = await supabaseClient
     .from('profiles')
-    .select('full_name, role, status')
+.select('full_name, username, whatsapp, angkatan, kelas, jenis_kelamin, nia, role, status, avatar_url')
     .eq('id', user.id)
     .single();
 
