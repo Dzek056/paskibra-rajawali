@@ -5,172 +5,413 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Paskibra Rajawali | Portal Anggota</title>
-<meta name="description" content="Portal anggota resmi Paskibra Rajawali.">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="Portal Anggota Paskibra Rajawali">
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <style>
 :root {
+  --bg:#101010;
+  --panel:#191919;
+  --panel2:#202020;
   --red:#c8102e;
-  --black:#090909;
-  --panel:#151515;
+  --red2:#ed1c3b;
   --white:#f5f5f5;
-  --muted:#aaa;
-  --gold:#b99a52;
+  --muted:#a5a5a5;
+  --gold:#b99a53;
+  --border:#333;
+  --green:#2eaa70;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--black);color:var(--white);font-family:Arial,sans-serif}
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:var(--bg);
+  color:var(--white);
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
 .hidden{display:none!important}
-button,input,select{font:inherit}
-button{cursor:pointer;border:0}
-
-.page{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+hr{border:0;border-top:1px solid var(--border);margin:20px 0}
+a{color:#ff647a}
+.auth-page{
+  min-height:100vh;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+}
 .brand-panel{
-  padding:55px;display:flex;flex-direction:column;justify-content:center;
-  background:radial-gradient(ellipse at 70% 45%,rgba(200,16,46,.22),transparent 55%),
-  radial-gradient(ellipse at 10% 90%,rgba(185,154,82,.12),transparent 45%),#101010
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:40px;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(200,16,46,.22),transparent 60%),
+    radial-gradient(ellipse at 20% 90%,rgba(185,154,83,.10),transparent 50%),
+    #111;
 }
-.brand-logo{width:120px;height:120px;object-fit:contain;margin-bottom:28px}
-.brand-panel h1{font-size:clamp(32px,5vw,55px);margin:0 0 12px;letter-spacing:2px}
-.brand-panel h1 span{color:var(--red)}
-.brand-panel p{color:var(--muted);line-height:1.8;max-width:430px}
-.brand-line{width:65px;height:4px;background:var(--red);margin:20px 0}
-.auth-panel{display:flex;align-items:center;justify-content:center;padding:35px 22px;background:#0b0b0b}
-.auth-card{width:100%;max-width:440px;padding:35px;background:var(--panel);border:1px solid #292929;border-radius:15px}
-.auth-card h2{font-size:28px;margin:0 0 8px}
-.subtitle{color:var(--muted);font-size:14px;margin-bottom:27px;line-height:1.6}
-.field{margin-bottom:16px}
-.field label{display:block;font-size:13px;margin-bottom:8px;color:#ddd}
-.field input,.field select{
-  width:100%;padding:13px;color:white;background:#090909;
-  border:1px solid #383838;border-radius:7px;outline:none
+.brand-panel img{width:180px;height:180px;object-fit:contain}
+.brand-panel h1{letter-spacing:4px;margin:20px 0 8px}
+.brand-panel p{color:var(--muted);max-width:360px;line-height:1.6}
+.auth-side{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:30px;
 }
-.field input:focus,.field select:focus{border-color:var(--red)}
-.field select option{background:#111}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.primary-btn{width:100%;padding:14px;color:white;background:var(--red);border-radius:7px;font-weight:bold;margin-top:8px}
-.primary-btn:hover{background:#a90d27}
-button:disabled{opacity:.6;cursor:not-allowed}
-.switch-text{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
-.switch-text button{color:#ff526d;background:none;font-weight:bold}
-.notice{display:none;padding:12px;margin-bottom:16px;border-radius:7px;font-size:13px;line-height:1.5}
-.notice.show{display:block}
-.notice.success{color:#a5e6b4;background:#12321d}
-.notice.error{color:#ffb4b4;background:#401919}
-
-/* DASHBOARD */
-#dashboard{min-height:100vh}
-.dashboard-sidebar{
-  width:260px;position:fixed;inset:0 auto 0 0;padding:25px 18px;
-  background:#111;border-right:1px solid #292929;display:flex;flex-direction:column
+.auth-card{
+  width:100%;
+  max-width:440px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:30px;
 }
-.dashboard-brand{display:flex;align-items:center;gap:12px;padding:0 5px 28px;border-bottom:1px solid #303030}
-.dashboard-brand img{width:58px;height:62px;object-fit:contain}
-.dashboard-brand strong{display:block;font-size:15px;letter-spacing:1px}
-.dashboard-brand span{display:block;color:var(--red);font-size:13px;font-weight:bold;letter-spacing:2px;margin-top:4px}
-.sidebar-label{color:#777;font-size:10px;letter-spacing:2px;margin:28px 10px 13px}
-.dashboard-menu{display:grid;gap:7px}
-.menu-item{padding:13px 14px;color:#bbb;border-radius:7px;font-size:14px;cursor:pointer}
-.menu-item.active,.menu-item:hover{background:rgba(200,16,46,.16);color:white;border-left:3px solid var(--red)}
-.logout-btn{margin-top:auto;padding:13px;color:#ff9ba9;background:#32151b;border-radius:7px}
-.dashboard-content{margin-left:260px;padding:35px}
-.dashboard-header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
-.eyebrow{color:var(--red);font-size:11px;letter-spacing:2px;margin-bottom:8px}
-.dashboard-header h1{font-size:29px;margin:0}
-.role-label{color:var(--gold);border:1px solid #66552e;border-radius:20px;padding:9px 14px;font-size:11px;font-weight:bold}
-.welcome-card{
-  padding:35px;border:1px solid #48202a;border-radius:12px;
-  background:radial-gradient(ellipse at 90% 20%,rgba(200,16,46,.2),transparent 55%),#171111
+.auth-card h2{margin-top:0;font-size:26px}
+.form-group{margin-bottom:15px}
+.form-group label{
+  display:block;
+  font-size:13px;
+  color:#ccc;
+  margin-bottom:7px;
 }
-.welcome-card p{color:#aaa;font-size:12px;letter-spacing:2px}
-.welcome-card h2{font-size:29px;margin:10px 0}
-.welcome-card #dashboardName{color:#ddd}
-.section-title{font-size:19px;margin:32px 0 16px}
-.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.summary-card{background:#151515;border:1px solid #292929;border-radius:10px;padding:22px}
-.summary-card span{display:block;color:#999;font-size:13px;margin-bottom:12px}
-.summary-card strong{font-size:19px;color:white}
-#profileNotice{font-size:13px;margin:12px 0}
-@media(max-width:800px){
-  .page{grid-template-columns:1fr}
-  .brand-panel{padding:35px 25px;min-height:280px}
-  .brand-logo{width:80px;height:80px;margin-bottom:15px}
-  .auth-panel{padding:25px 15px}
-  .auth-card{padding:25px 20px}
-  .dashboard-sidebar{position:relative;width:100%;min-height:auto}
-  .dashboard-menu{grid-template-columns:1fr 1fr}
-  .logout-btn{margin-top:20px}
-  .dashboard-content{margin-left:0;padding:22px 16px}
+input,select,textarea{
+  width:100%;
+  padding:12px 13px;
+  color:white;
+  background:#101010;
+  border:1px solid #393939;
+  border-radius:9px;
+  outline:none;
 }
-@media(max-width:430px){
-  .form-grid,.summary-grid{grid-template-columns:1fr}
-  .welcome-card{padding:24px}
-  .welcome-card h2{font-size:23px}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+textarea{min-height:100px;resize:vertical}
+select option{background:#181818}
+.btn{
+  border:0;
+  border-radius:9px;
+  padding:12px 17px;
+  color:white;
+  background:var(--red);
+  font-weight:700;
+}
+.btn:hover{background:var(--red2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-secondary{
+  background:#303030;
+  border:1px solid #444;
+}
+.btn-secondary:hover{background:#414141}
+.btn-danger{background:#8d1729}
+.btn-success{background:#187c51}
+.btn-block{width:100%}
+.auth-switch{
+  color:var(--muted);
+  text-align:center;
+  font-size:13px;
+  margin-top:18px;
+}
+.auth-switch a{cursor:pointer;color:#ff667d}
+.message{
+  padding:12px;
+  border-radius:9px;
+  margin:12px 0;
+  background:#292929;
+  color:#ddd;
+  font-size:13px;
+  line-height:1.5;
+}
+.message.error{background:#421c24;color:#ffb8c2}
+.message.success{background:#173b2c;color:#a8f0cb}
+.app{min-height:100vh}
+.sidebar{
+  position:fixed;
+  left:0;top:0;bottom:0;
+  width:250px;
+  background:#151515;
+  border-right:1px solid var(--border);
+  padding:20px 14px;
+  overflow-y:auto;
+  z-index:5;
+}
+.sidebar-brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:5px 7px 23px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:18px;
+}
+.sidebar-brand img{width:48px;height:48px;object-fit:contain}
+.sidebar-brand strong{font-size:13px;letter-spacing:1px}
+.sidebar-brand span{display:block;color:var(--gold);font-size:10px;margin-top:4px}
+.nav-label{
+  font-size:10px;
+  letter-spacing:1.5px;
+  color:#777;
+  padding:12px 10px 7px;
+}
+.nav-btn{
+  width:100%;
+  display:flex;
+  gap:11px;
+  align-items:center;
+  text-align:left;
+  border:0;
+  background:transparent;
+  color:#bbb;
+  padding:12px;
+  border-radius:9px;
+  margin:3px 0;
+}
+.nav-btn:hover,.nav-btn.active{background:#3a1820;color:white}
+.nav-btn.active{border-left:3px solid var(--red)}
+.main{
+  margin-left:250px;
+  padding:28px;
+  max-width:1600px;
+}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-bottom:28px;
+}
+.topbar h1{font-size:25px;margin:0}
+.user-chip{
+  background:#202020;
+  border:1px solid var(--border);
+  padding:9px 13px;
+  border-radius:30px;
+  color:#ddd;
+  font-size:12px;
+}
+.page-section{display:none}
+.page-section.active{display:block}
+.welcome{
+  padding:28px;
+  border-radius:15px;
+  background:
+    radial-gradient(ellipse at 90% 20%,rgba(200,16,46,.25),transparent 55%),
+    linear-gradient(120deg,#242020,#171717);
+  border:1px solid #3b292c;
+  margin-bottom:22px;
+}
+.welcome h2{font-size:25px;margin:0 0 8px}
+.welcome p{color:#bbb;margin:0;line-height:1.6}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:15px;
+}
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:19px;
+  min-width:0;
+}
+.card h3{margin:0 0 14px;font-size:16px}
+.stat-number{font-size:27px;font-weight:800;margin-top:8px}
+.section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:18px;
+}
+.section-head h2{margin:0;font-size:21px}
+.stack{display:grid;gap:13px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.badge{
+  display:inline-block;
+  padding:5px 9px;
+  border-radius:30px;
+  background:#343434;
+  font-size:11px;
+  color:#ddd;
+}
+.badge.red{background:#521d29;color:#ffb4c0}
+.badge.green{background:#174b35;color:#a6edc6}
+.badge.gold{background:#463a20;color:#ead39a}
+.list-item{
+  padding:15px;
+  background:#202020;
+  border:1px solid #333;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+.list-item h3{margin:0 0 7px;font-size:15px}
+.list-item p{color:#bbb;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.list-item .meta{font-size:11px;color:#888;margin-top:8px}
+.empty{
+  padding:25px;
+  text-align:center;
+  color:#888;
+  border:1px dashed #444;
+  border-radius:10px;
+}
+.avatar{
+  width:76px;height:76px;
+  border-radius:50%;
+  object-fit:cover;
+  background:#333;
+  border:2px solid var(--gold);
+}
+.profile-layout{
+  display:grid;
+  grid-template-columns:250px 1fr;
+  gap:18px;
+}
+.profile-summary{text-align:center}
+.profile-summary h3{margin-bottom:5px}
+.readonly{opacity:.7}
+.kta{
+  max-width:480px;
+  margin:auto;
+  padding:25px;
+  border-radius:18px;
+  background:
+    radial-gradient(circle at 90% 10%,rgba(185,154,83,.18),transparent 35%),
+    linear-gradient(135deg,#242424,#111);
+  border:1px solid var(--gold);
+  position:relative;
+  overflow:hidden;
+}
+.kta-head{
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid #665832;
+  padding-bottom:15px;margin-bottom:18px;
+}
+.kta-head img{width:55px;height:55px;object-fit:contain}
+.kta-head strong{letter-spacing:1px;font-size:13px}
+.kta-content{display:flex;gap:18px;align-items:center}
+.kta-photo{
+  width:105px;height:130px;object-fit:cover;
+  background:#333;border-radius:7px;
+}
+.kta-info{min-width:0}
+.kta-info h2{font-size:19px;margin:0 0 12px}
+.kta-info p{font-size:12px;color:#ccc;margin:7px 0}
+#qrCode{background:white;padding:8px;width:max-content;margin-top:15px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #333;font-size:12px}
+th{color:#aaa;background:#202020}
+td{color:#ddd}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions .btn{padding:8px 10px;font-size:11px}
+.mobile-menu{display:none}
+footer{text-align:center;color:#666;font-size:11px;padding:30px}
+@media(max-width:900px){
+  .auth-page{grid-template-columns:1fr}
+  .brand-panel{padding:25px}
+  .brand-panel img{width:110px;height:110px}
+  .brand-panel h1{font-size:20px}
+  .sidebar{width:220px}
+  .main{margin-left:220px;padding:20px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+  .auth-page{display:block}
+  .brand-panel{padding:20px 10px}
+  .brand-panel img{width:80px;height:80px}
+  .brand-panel p{display:none}
+  .auth-side{padding:15px}
+  .auth-card{padding:22px}
+  .sidebar{
+    transform:translateX(-100%);
+    transition:.2s;
+    width:260px;
+    box-shadow:10px 0 30px #0008;
+  }
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:17px}
+  .mobile-menu{display:inline-block}
+  .topbar h1{font-size:19px}
+  .grid{grid-template-columns:1fr}
+  .profile-layout{grid-template-columns:1fr}
+  .topbar{align-items:flex-start}
+  .kta-content{gap:10px}
+  .kta-photo{width:85px;height:110px}
 }
 </style>
 </head>
 
 <body>
 
-<main class="page">
+<!-- HALAMAN AUTENTIKASI -->
+<div id="authPage" class="auth-page">
   <section class="brand-panel">
-    <img class="brand-logo" src="logo.png" alt="Logo Paskibra Rajawali">
-    <h1>PASKIBRA <span>RAJAWALI</span></h1>
-    <div class="brand-line"></div>
-    <p>Portal resmi anggota Paskibra Rajawali. Satu tempat untuk informasi anggota, kegiatan, jadwal, dan administrasi organisasi.</p>
+    <img src="logo.png" alt="Logo Paskibra Rajawali">
+    <h1>PASKIBRA RAJAWALI</h1>
+    <p>Disiplin, tangguh, berintegritas, dan siap mengabdi.</p>
   </section>
 
-  <section class="auth-panel">
+  <section class="auth-side">
     <div class="auth-card">
-      <div id="loginForm">
+      <div id="loginPanel">
         <h2>Selamat Datang</h2>
-        <p class="subtitle">Masuk ke portal anggota Paskibra Rajawali.</p>
-        <div id="loginNotice" class="notice"></div>
-        <form id="loginFormElement">
-          <div class="field">
+        <p class="muted">Masuk ke Portal Anggota Rajawali.</p>
+        <div id="loginMessage"></div>
+        <form id="loginForm">
+          <div class="form-group">
             <label>Email</label>
             <input id="loginEmail" type="email" required autocomplete="email">
           </div>
-          <div class="field">
+          <div class="form-group">
             <label>Password</label>
             <input id="loginPassword" type="password" required autocomplete="current-password">
           </div>
-          <button class="primary-btn" id="loginButton" type="submit">MASUK</button>
+          <button class="btn btn-block" type="submit">MASUK</button>
         </form>
-        <div class="switch-text">Belum punya akun? <button type="button" id="showRegisterButton">Daftar sekarang</button></div>
+        <div class="auth-switch">
+          Belum punya akun? <a id="showRegister">Daftar sekarang</a>
+        </div>
       </div>
 
-      <div id="registerForm" class="hidden">
-        <h2>Daftar Anggota</h2>
-        <p class="subtitle">Isi data dengan benar untuk mendaftar sebagai anggota.</p>
-        <div id="registerNotice" class="notice"></div>
-        <form id="registerFormElement">
-          <div class="field">
+      <div id="registerPanel" class="hidden">
+        <h2>Pendaftaran Anggota</h2>
+        <p class="muted">Lengkapi data untuk mendaftar.</p>
+        <div id="registerMessage"></div>
+        <form id="registerForm">
+          <div class="form-group">
             <label>Nama lengkap</label>
-            <input id="regName" type="text" required>
+            <input id="regName" required maxlength="100">
           </div>
-          <div class="field">
+          <div class="form-group">
             <label>Username</label>
-            <input id="regUsername" type="text" required>
+            <input id="regUsername" required maxlength="40">
           </div>
-          <div class="field">
+          <div class="form-group">
             <label>Email</label>
-            <input id="regEmail" type="email" required autocomplete="email">
+            <input id="regEmail" type="email" required>
           </div>
-          <div class="field">
+          <div class="form-group">
+            <label>Password (minimal 6 karakter)</label>
+            <input id="regPassword" type="password" minlength="6" required>
+          </div>
+          <div class="form-group">
             <label>Nomor WhatsApp</label>
             <input id="regWhatsapp" type="tel" required>
           </div>
-          <div class="form-grid">
-            <div class="field">
-              <label>Tahun angkatan</label>
-              <input id="regAngkatan" type="number" min="2000" max="2100" required>
-            </div>
-            <div class="field">
-              <label>Kelas</label>
-              <input id="regKelas" type="text" required>
-            </div>
+          <div class="form-group">
+            <label>Tahun angkatan</label>
+            <input id="regAngkatan" type="number" min="2000" max="2100" required>
           </div>
-          <div class="field">
+          <div class="form-group">
+            <label>Kelas</label>
+            <input id="regKelas" required>
+          </div>
+          <div class="form-group">
             <label>Jenis kelamin</label>
             <select id="regGender" required>
               <option value="">Pilih jenis kelamin</option>
@@ -178,265 +419,416 @@ button:disabled{opacity:.6;cursor:not-allowed}
               <option value="Perempuan">Perempuan</option>
             </select>
           </div>
-          <div class="field">
-            <label>Password</label>
-            <input id="regPassword" type="password" minlength="8" required autocomplete="new-password">
-          </div>
-          <div class="field">
-            <label>Konfirmasi password</label>
-            <input id="regConfirmPassword" type="password" minlength="8" required autocomplete="new-password">
-          </div>
-          <button class="primary-btn" id="registerButton" type="submit">KIRIM PENDAFTARAN</button>
+          <button class="btn btn-block" type="submit">KIRIM PENDAFTARAN</button>
         </form>
-        <div class="switch-text">Sudah punya akun? <button type="button" id="showLoginButton">Login</button></div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<div id="dashboard" class="hidden">
-  <aside class="dashboard-sidebar">
-    <div class="dashboard-brand">
-      <img src="logo.png" alt="Logo Rajawali">
-      <div><strong>PASKIBRA</strong><span>RAJAWALI</span></div>
-    </div>
-    <div class="sidebar-label">MENU UTAMA</div>
-    <nav class="dashboard-menu">
-      <div class="menu-item active" id="homeMenu">Beranda</div>
-      <div class="menu-item" id="profileMenu">Profil Saya</div>
-      <div class="menu-item">Kartu Anggota</div>
-      <div class="menu-item">Absensi</div>
-      <div class="menu-item">Jadwal</div>
-      <div class="menu-item">Pengumuman</div>
-      <div class="menu-item">Materi & Galeri</div>
-    </nav>
-    <button class="logout-btn" id="logoutButton">Keluar</button>
-  </aside>
-
-  <section class="dashboard-content">
-    <div id="homePage">
-      <div class="dashboard-header">
-        <div>
-          <div class="eyebrow">PORTAL ANGGOTA</div>
-          <h1>Beranda</h1>
+        <div class="auth-switch">
+          Sudah punya akun? <a id="showLogin">Kembali ke login</a>
         </div>
-        <div id="dashboardRole" class="role-label">ANGGOTA</div>
-      </div>
-      <div class="welcome-card">
-        <p>SELAMAT DATANG DI</p>
-        <h2>PASKIBRA RAJAWALI</h2>
-        <div id="dashboardName">Anggota Rajawali</div>
-      </div>
-      <h2 class="section-title">Ringkasan</h2>
-      <div class="summary-grid">
-        <div class="summary-card">
-          <span>Status Akun</span>
-          <strong>Aktif</strong>
-        </div>
-        <div class="summary-card">
-          <span>Jabatan</span>
-          <strong id="summaryRole">Anggota</strong>
-        </div>
-      </div>
-    </div>
-
-    <div id="profilePage" class="hidden">
-      <h2 class="section-title">Profil Saya</h2>
-      <div class="summary-card">
-        <div class="field">
-          <label>Nama Lengkap</label>
-          <input id="profileName" type="text" readonly>
-        </div>
-        <div class="field">
-          <label>NIA</label>
-          <input id="profileNia" type="text" readonly>
-        </div>
-        <div class="field">
-          <label>Tahun Angkatan</label>
-          <input id="profileAngkatan" type="text" readonly>
-        </div>
-        <div class="field">
-          <label>Kelas</label>
-          <input id="profileKelas" type="text" readonly>
-        </div>
-        <div class="field">
-          <label>Jabatan</label>
-          <input id="profileRole" type="text" readonly>
-        </div>
-        <div class="field">
-          <label>Nomor WhatsApp</label>
-          <input id="profileWhatsapp" type="tel">
-        </div>
-        <div id="profileNotice"></div>
-        <button class="primary-btn" id="saveProfileButton" type="button">SIMPAN PERUBAHAN</button>
       </div>
     </div>
   </section>
 </div>
 
+<!-- APLIKASI UTAMA -->
+<div id="app" class="app hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <img src="logo.png" alt="Logo">
+      <div>
+        <strong>PASKIBRA RAJAWALI</strong>
+        <span>PORTAL ANGGOTA</span>
+      </div>
+    </div>
+
+    <div class="nav-label">MENU UTAMA</div>
+    <button class="nav-btn active" data-page="home">⌂ Beranda</button>
+    <button class="nav-btn" data-page="profile">♙ Profil Saya</button>
+    <button class="nav-btn" data-page="kta">▣ Kartu Anggota</button>
+    <button class="nav-btn" data-page="attendance">✓ Absensi</button>
+    <button class="nav-btn" data-page="schedules">▦ Jadwal</button>
+    <button class="nav-btn" data-page="announcements">▤ Pengumuman</button>
+    <button class="nav-btn" data-page="materials">▧ Materi & Galeri</button>
+    <div id="staffNav" class="hidden">
+      <div class="nav-label">PENGELOLAAN</div>
+      <button class="nav-btn" data-page="members">♧ Data Anggota</button>
+    </div>
+    <hr>
+    <button id="logoutBtn" class="nav-btn">⇥ Keluar</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="row">
+        <button id="mobileMenu" class="btn btn-secondary mobile-menu">☰</button>
+        <h1 id="pageTitle">Beranda</h1>
+      </div>
+      <div class="user-chip" id="topUser">Anggota</div>
+    </header>
+
+    <!-- BERANDA -->
+    <section id="page-home" class="page-section active">
+      <div class="welcome">
+        <h2>Selamat datang, <span id="dashboardName">Anggota</span>!</h2>
+        <p>Portal resmi anggota Paskibra Rajawali. Tetap disiplin dan jaga semangat pengabdian.</p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="muted small">JABATAN</div>
+          <div class="stat-number" id="summaryRole">Anggota</div>
+        </div>
+        <div class="card">
+          <div class="muted small">NOMOR INDUK ANGGOTA</div>
+          <div class="stat-number" id="summaryNia">Belum ada</div>
+        </div>
+        <div class="card">
+          <div class="muted small">STATUS AKUN</div>
+          <div class="stat-number" id="summaryStatus">Aktif</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h3>Informasi Portal</h3>
+        <p class="muted" style="line-height:1.7">
+          Gunakan menu di samping untuk melihat profil, KTA, absensi,
+          jadwal, pengumuman, materi, dan galeri kegiatan.
+        </p>
+      </div>
+    </section>
+
+    <!-- PROFIL -->
+    <section id="page-profile" class="page-section">
+      <div class="section-head"><h2>Profil Saya</h2></div>
+      <div class="profile-layout">
+        <div class="card profile-summary">
+          <img id="profileAvatar" class="avatar" alt="Foto profil">
+          <h3 id="profileName">Nama anggota</h3>
+          <div class="muted small" id="profileRole">Anggota</div>
+          <div style="margin-top:15px">
+            <label class="small muted">Ganti foto profil</label>
+            <input id="avatarInput" type="file" accept="image/*">
+          </div>
+          <button id="uploadAvatarBtn" class="btn btn-block" style="margin-top:10px">Unggah Foto</button>
+        </div>
+        <div class="card">
+          <h3>Informasi Anggota</h3>
+          <form id="profileForm">
+            <div class="form-group">
+              <label>Nama lengkap</label>
+              <input id="profileFullName" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>Username</label>
+              <input id="profileUsername" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>NIA</label>
+              <input id="profileNia" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>Tahun angkatan</label>
+              <input id="profileAngkatan" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>Kelas</label>
+              <input id="profileKelas" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>Jenis kelamin</label>
+              <input id="profileGender" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>Jabatan</label>
+              <input id="profileRoleField" class="readonly" readonly>
+            </div>
+            <div class="form-group">
+              <label>WhatsApp (dapat diubah)</label>
+              <input id="profileWhatsapp">
+            </div>
+            <button class="btn" type="submit">Simpan WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- KTA -->
+    <section id="page-kta" class="page-section">
+      <div class="section-head"><h2>Kartu Tanda Anggota</h2></div>
+      <div class="kta" id="ktaCard">
+        <div class="kta-head">
+          <img src="logo.png" alt="Logo Rajawali">
+          <div>
+            <strong>PASKIBRA RAJAWALI</strong>
+            <div class="small muted" style="margin-top:5px">KARTU TANDA ANGGOTA</div>
+          </div>
+        </div>
+        <div class="kta-content">
+          <img id="ktaPhoto" class="kta-photo" alt="Foto anggota">
+          <div class="kta-info">
+            <h2 id="ktaName">Nama Anggota</h2>
+            <p>NIA: <strong id="ktaNia">Belum tersedia</strong></p>
+            <p>Angkatan: <strong id="ktaAngkatan">-</strong></p>
+            <p>Jabatan: <strong id="ktaRole">Anggota</strong></p>
+          </div>
+        </div>
+        <div id="qrCode"></div>
+        <p class="small muted">QR hanya dapat diverifikasi oleh pengguna yang sudah login dan disetujui.</p>
+      </div>
+      <p class="small muted" style="text-align:center">Simpan atau cetak kartu melalui fitur cetak browser.</p>
+      <button id="printKta" class="btn">Cetak KTA</button>
+    </section>
+
+    <!-- ABSENSI -->
+    <section id="page-attendance" class="page-section">
+      <div class="section-head"><h2>Absensi</h2></div>
+      <div class="card">
+        <h3>Isi Absensi Kegiatan</h3>
+        <form id="attendanceForm">
+          <div class="form-group">
+            <label>Pilih jadwal</label>
+            <select id="attendanceSchedule" required></select>
+          </div>
+          <div class="form-group">
+            <label>Status kehadiran</label>
+            <select id="attendanceStatus" required>
+              <option value="hadir">Hadir</option>
+              <option value="izin">Izin</option>
+              <option value="sakit">Sakit</option>
+              <option value="terlambat">Terlambat</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Keterangan</label>
+            <textarea id="attendanceNote" placeholder="Keterangan (jika ada)"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Foto bukti (opsional)</label>
+            <input id="attendancePhoto" type="file" accept="image/*">
+          </div>
+          <button class="btn" type="submit">Kirim Absensi</button>
+        </form>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h3>Riwayat Absensi</h3>
+        <div id="attendanceList"></div>
+      </div>
+    </section>
+
+    <!-- JADWAL -->
+    <section id="page-schedules" class="page-section">
+      <div class="section-head">
+        <h2>Jadwal Kegiatan</h2>
+        <button id="addScheduleBtn" class="btn hidden">+ Tambah Jadwal</button>
+      </div>
+      <div id="scheduleFormCard" class="card hidden" style="margin-bottom:18px">
+        <h3>Tambah Jadwal</h3>
+        <form id="scheduleForm">
+          <div class="form-group"><label>Nama kegiatan</label><input id="scheduleTitle" required></div>
+          <div class="form-group"><label>Deskripsi</label><textarea id="scheduleDescription"></textarea></div>
+          <div class="form-group"><label>Lokasi</label><input id="scheduleLocation"></div>
+          <div class="form-group"><label>Mulai</label><input id="scheduleStart" type="datetime-local" required></div>
+          <div class="form-group"><label>Selesai</label><input id="scheduleEnd" type="datetime-local"></div>
+          <div class="form-group"><label>Batas absensi</label><input id="scheduleCutoff" type="datetime-local"></div>
+          <button class="btn" type="submit">Simpan Jadwal</button>
+          <button class="btn btn-secondary" type="button" id="cancelSchedule">Batal</button>
+        </form>
+      </div>
+      <div id="scheduleList"></div>
+    </section>
+
+    <!-- PENGUMUMAN -->
+    <section id="page-announcements" class="page-section">
+      <div class="section-head">
+        <h2>Pengumuman</h2>
+        <button id="addAnnouncementBtn" class="btn hidden">+ Buat Pengumuman</button>
+      </div>
+      <div id="announcementFormCard" class="card hidden" style="margin-bottom:18px">
+        <h3>Pengumuman Baru</h3>
+        <form id="announcementForm">
+          <div class="form-group"><label>Judul</label><input id="announcementTitle" required></div>
+          <div class="form-group"><label>Isi pengumuman</label><textarea id="announcementContent" required></textarea></div>
+          <button class="btn" type="submit">Terbitkan</button>
+          <button class="btn btn-secondary" type="button" id="cancelAnnouncement">Batal</button>
+        </form>
+      </div>
+      <div id="announcementList"></div>
+    </section>
+
+    <!-- MATERI DAN GALERI -->
+    <section id="page-materials" class="page-section">
+      <div class="section-head">
+        <h2>Materi & Galeri</h2>
+        <button id="addMediaBtn" class="btn hidden">+ Tambah Konten</button>
+      </div>
+      <div id="mediaFormCard" class="card hidden" style="margin-bottom:18px">
+        <h3>Tambah Materi atau Foto Galeri</h3>
+        <form id="mediaForm">
+          <div class="form-group">
+            <label>Jenis konten</label>
+            <select id="mediaType">
+              <option value="materials">Materi / Dokumen</option>
+              <option value="gallery">Foto Galeri</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Judul</label><input id="mediaTitle" required></div>
+          <div class="form-group"><label>Deskripsi</label><textarea id="mediaDescription"></textarea></div>
+          <div class="form-group"><label>Pilih file</label><input id="mediaFile" type="file" required></div>
+          <button class="btn" type="submit">Unggah Konten</button>
+          <button class="btn btn-secondary" type="button" id="cancelMedia">Batal</button>
+        </form>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>Materi</h3>
+          <div id="materialsList"></div>
+        </div>
+        <div class="card">
+          <h3>Galeri</h3>
+          <div id="galleryList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA ANGGOTA -->
+    <section id="page-members" class="page-section">
+      <div class="section-head"><h2>Data Anggota</h2></div>
+      <div id="memberNotice" class="message hidden"></div>
+      <div class="card">
+        <h3>Daftar Anggota dan Pendaftaran</h3>
+        <div id="memberList"></div>
+      </div>
+    </section>
+
+    <footer>© PASKIBRA RAJAWALI · PORTAL ANGGOTA</footer>
+  </main>
+</div>
+
 <script>
+/* =========================================================
+   KONFIGURASI SUPABASE
+   ========================================================= */
+
 const SUPABASE_URL = 'https://cprnvnwyauwehaukongn.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
+const SUPABASE_ANON_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 
-const page = document.querySelector('.page');
-const dashboard = document.getElementById('dashboard');
+let currentUser = null;
+let currentProfile = null;
+let schedulesCache = [];
 
-function showNotice(id, message, type) {
-  const element = document.getElementById(id);
-  element.textContent = message;
-  element.className = 'notice show ' + type;
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value='') {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+  })[char]);
 }
 
-function clearNotice(id) {
-  const element = document.getElementById(id);
-  element.textContent = '';
-  element.className = 'notice';
+function roleLabel(role) {
+  return ({
+    pelatih:'Pelatih',
+    pembina:'Pembina',
+    ketua:'Ketua',
+    wakil_ketua:'Wakil Ketua',
+    anggota:'Anggota'
+  })[role] || role || 'Anggota';
 }
 
-function showLogin() {
-  document.getElementById('loginForm').classList.remove('hidden');
-  document.getElementById('registerForm').classList.add('hidden');
-  clearNotice('loginNotice');
-  clearNotice('registerNotice');
+function isCoach() {
+  return currentProfile?.role === 'pelatih';
+}
+function isScheduleManager() {
+  return ['pelatih','pembina'].includes(currentProfile?.role);
+}
+function isContentManager() {
+  return ['pelatih','pembina','ketua','wakil_ketua'].includes(currentProfile?.role);
 }
 
-function showRegister() {
-  document.getElementById('loginForm').classList.add('hidden');
-  document.getElementById('registerForm').classList.remove('hidden');
-  clearNotice('loginNotice');
-  clearNotice('registerNotice');
+function showMessage(id,text,type='') {
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = `<div class="message ${type}">${escapeHTML(text)}</div>`;
+}
+function clearMessage(id) {
+  if ($(id)) $(id).innerHTML = '';
+}
+function showAuth() {
+  $('app').classList.add('hidden');
+  $('authPage').classList.remove('hidden');
+}
+function showApp() {
+  $('authPage').classList.add('hidden');
+  $('app').classList.remove('hidden');
+}
+function formatDate(value) {
+  if (!value) return '-';
+  return new Date(value).toLocaleString('id-ID',{
+    dateStyle:'medium',timeStyle:'short'
+  });
+}
+function statusBadge(status) {
+  const cls = status === 'approved' || status === 'hadir' ? 'green' :
+    status === 'pending' ? 'gold' : 'red';
+  return `<span class="badge ${cls}">${escapeHTML(status)}</span>`;
 }
 
-document.getElementById('showRegisterButton').addEventListener('click', showRegister);
-document.getElementById('showLoginButton').addEventListener('click', showLogin);
+/* =========================================================
+   LOGIN DAN PENDAFTARAN
+   ========================================================= */
 
-const homeMenu = document.getElementById('homeMenu');
-const profileMenu = document.getElementById('profileMenu');
-const homePage = document.getElementById('homePage');
-const profilePage = document.getElementById('profilePage');
+$('showRegister').onclick = () => {
+  $('loginPanel').classList.add('hidden');
+  $('registerPanel').classList.remove('hidden');
+  clearMessage('registerMessage');
+};
+$('showLogin').onclick = () => {
+  $('registerPanel').classList.add('hidden');
+  $('loginPanel').classList.remove('hidden');
+  clearMessage('loginMessage');
+};
 
-function showHome() {
-  homePage.classList.remove('hidden');
-  profilePage.classList.add('hidden');
-  homeMenu.classList.add('active');
-  profileMenu.classList.remove('active');
-}
-
-function showProfile() {
-  homePage.classList.add('hidden');
-  profilePage.classList.remove('hidden');
-  homeMenu.classList.remove('active');
-  profileMenu.classList.add('active');
-}
-
-homeMenu.addEventListener('click', showHome);
-profileMenu.addEventListener('click', showProfile);
-
-async function openDashboard(user) {
-  const { data: profile, error } = await supabaseClient
-    .from('profiles')
-    .select('full_name, username, whatsapp, angkatan, kelas, jenis_kelamin, nia, role, status, avatar_url')
-    .eq('id', user.id)
-    .single();
-
-  if (error || !profile) {
-    await supabaseClient.auth.signOut();
-    dashboard.classList.add('hidden');
-    page.classList.remove('hidden');
-    showLogin();
-    showNotice('loginNotice', 'Data profil tidak ditemukan. Hubungi Pelatih.', 'error');
-    return;
-  }
-
-  if (profile.status !== 'approved') {
-    await supabaseClient.auth.signOut();
-    dashboard.classList.add('hidden');
-    page.classList.remove('hidden');
-    showLogin();
-    showNotice('loginNotice', 'Akun kamu belum disetujui Pelatih. Silakan tunggu persetujuan.', 'error');
-    return;
-  }
-
-  page.classList.add('hidden');
-  dashboard.classList.remove('hidden');
-
-  document.getElementById('dashboardName').textContent =
-    profile.full_name || 'Anggota Rajawali';
-
-  document.getElementById('dashboardRole').textContent =
-    (profile.role || 'anggota').toUpperCase();
-
-  document.getElementById('summaryRole').textContent =
-    profile.role || 'anggota';
-
-  document.getElementById('profileName').value = profile.full_name || '';
-  document.getElementById('profileNia').value = profile.nia || 'Belum memiliki NIA';
-  document.getElementById('profileAngkatan').value = profile.angkatan || '';
-  document.getElementById('profileKelas').value = profile.kelas || '';
-  document.getElementById('profileRole').value = profile.role || 'anggota';
-  document.getElementById('profileWhatsapp').value = profile.whatsapp || '';
-
-  document.getElementById('profileNotice').textContent = '';
-  showHome();
-}
-
-// LOGIN
-document.getElementById('loginFormElement').addEventListener('submit', async function(event) {
+$('loginForm').addEventListener('submit', async event => {
   event.preventDefault();
-  clearNotice('loginNotice');
-
-  const button = document.getElementById('loginButton');
+  const button = event.submitter;
   button.disabled = true;
-  button.textContent = 'MEMPROSES...';
+  button.textContent = 'Memproses...';
 
-  const email = document.getElementById('loginEmail').value.trim();
-  const password = document.getElementById('loginPassword').value;
-
-  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  const {data,error} = await supabaseClient.auth.signInWithPassword({
+    email:$('loginEmail').value.trim(),
+    password:$('loginPassword').value
+  });
 
   button.disabled = false;
   button.textContent = 'MASUK';
 
   if (error) {
-    showNotice('loginNotice', 'Login gagal: ' + error.message, 'error');
+    showMessage('loginMessage',error.message,'error');
     return;
   }
-
   await openDashboard(data.user);
 });
 
-// PENDAFTARAN
-document.getElementById('registerFormElement').addEventListener('submit', async function(event) {
+$('registerForm').addEventListener('submit', async event => {
   event.preventDefault();
-  clearNotice('registerNotice');
-
-  const password = document.getElementById('regPassword').value;
-  const confirmPassword = document.getElementById('regConfirmPassword').value;
-
-  if (password !== confirmPassword) {
-    showNotice('registerNotice', 'Konfirmasi password tidak sama.', 'error');
-    return;
-  }
-
-  const button = document.getElementById('registerButton');
+  const button = event.submitter;
   button.disabled = true;
-  button.textContent = 'MENGIRIM...';
+  button.textContent = 'Mengirim...';
 
-  const email = document.getElementById('regEmail').value.trim();
+  const username = $('regUsername').value.trim().toLowerCase();
 
-  const { error } = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: document.getElementById('regName').value.trim(),
-        username: document.getElementById('regUsername').value.trim(),
-        whatsapp: document.getElementById('regWhatsapp').value.trim(),
-        angkatan: document.getElementById('regAngkatan').value,
-        kelas: document.getElementById('regKelas').value.trim(),
-        jenis_kelamin: document.getElementById('regGender').value
+  const {data,error} = await supabaseClient.auth.signUp({
+    email:$('regEmail').value.trim(),
+    password:$('regPassword').value,
+    options:{
+      data:{
+        full_name:$('regName').value.trim(),
+        username,
+        whatsapp:$('regWhatsapp').value.trim(),
+        angkatan:$('regAngkatan').value,
+        kelas:$('regKelas').value.trim(),
+        jenis_kelamin:$('regGender').value
       }
     }
   });
@@ -445,85 +837,723 @@ document.getElementById('registerFormElement').addEventListener('submit', async 
   button.textContent = 'KIRIM PENDAFTARAN';
 
   if (error) {
-    showNotice('registerNotice', 'Pendaftaran gagal: ' + error.message, 'error');
+    showMessage('registerMessage',error.message,'error');
     return;
   }
 
-  document.getElementById('registerFormElement').reset();
-  showNotice('registerNotice', 'Pendaftaran berhasil dikirim. Silakan cek email untuk konfirmasi jika diminta. Setelah itu, tunggu persetujuan Pelatih.', 'success');
-});
+  $('registerForm').reset();
 
-// SIMPAN NOMOR WHATSAPP
-document.getElementById('saveProfileButton').addEventListener('click', async function() {
-  const button = this;
-  const notice = document.getElementById('profileNotice');
-  const whatsapp = document.getElementById('profileWhatsapp').value.trim();
-
-  notice.textContent = '';
-
-  if (!whatsapp) {
-    notice.textContent = 'Nomor WhatsApp tidak boleh kosong.';
-    notice.style.color = '#ff7777';
+  if (data.session && data.user) {
+    showMessage(
+      'registerMessage',
+      'Pendaftaran berhasil. Akun menunggu persetujuan Pelatih.',
+      'success'
+    );
+    await supabaseClient.auth.signOut();
     return;
   }
 
-  button.disabled = true;
-  button.textContent = 'MENYIMPAN...';
-
-  try {
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
-
-    if (userError || !userData.user) {
-      throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
-    }
-
-    const { error } = await supabaseClient
-      .from('profiles')
-      .update({ whatsapp: whatsapp })
-      .eq('id', userData.user.id);
-
-    if (error) throw error;
-
-    notice.textContent = 'Nomor WhatsApp berhasil diperbarui!';
-    notice.style.color = '#a5e6b4';
-  } catch (error) {
-    notice.textContent = 'Gagal menyimpan: ' + error.message;
-    notice.style.color = '#ff7777';
-  } finally {
-    button.disabled = false;
-    button.textContent = 'SIMPAN PERUBAHAN';
-  }
+  showMessage(
+    'registerMessage',
+    'Pendaftaran diterima. Silakan cek email untuk konfirmasi jika diminta. Setelah itu akun menunggu persetujuan Pelatih.',
+    'success'
+  );
 });
 
-// LOGOUT
-async function logout() {
-  const button = document.getElementById('logoutButton');
-  button.disabled = true;
+/* =========================================================
+   MEMBUKA DASHBOARD DAN PROFIL
+   ========================================================= */
 
-  const { error } = await supabaseClient.auth.signOut();
+async function openDashboard(user) {
+  const {data:profile,error} = await supabaseClient
+    .from('profiles')
+    .select('id,full_name,username,whatsapp,angkatan,kelas,jenis_kelamin,nia,role,status,avatar_url')
+    .eq('id',user.id)
+    .single();
 
-  button.disabled = false;
+  if (error || !profile) {
+    await supabaseClient.auth.signOut();
+    showAuth();
+    showMessage('loginMessage','Profil belum tersedia. Hubungi Pelatih.','error');
+    return;
+  }
+
+  if (profile.status !== 'approved') {
+    await supabaseClient.auth.signOut();
+    showAuth();
+    showMessage(
+      'loginMessage',
+      profile.status === 'rejected'
+        ? 'Pendaftaran akun ditolak. Hubungi Pelatih.'
+        : 'Akun kamu masih menunggu persetujuan Pelatih.',
+      'error'
+    );
+    return;
+  }
+
+  currentUser = user;
+  currentProfile = profile;
+  showApp();
+  renderProfile();
+  setupRoleMenus();
+  showPage('home');
+  await loadHome();
+}
+
+function renderProfile() {
+  const p = currentProfile;
+  $('dashboardName').textContent = p.full_name || 'Anggota Rajawali';
+  $('summaryRole').textContent = roleLabel(p.role);
+  $('summaryNia').textContent = p.nia || 'Belum ada';
+  $('summaryStatus').textContent = 'Disetujui';
+  $('profileName').textContent = p.full_name || '-';
+  $('profileRole').textContent = roleLabel(p.role);
+  $('topUser').textContent = roleLabel(p.role);
+  $('profileFullName').value = p.full_name || '';
+  $('profileUsername').value = p.username || '';
+  $('profileNia').value = p.nia || '';
+  $('profileAngkatan').value = p.angkatan || '';
+  $('profileKelas').value = p.kelas || '';
+  $('profileGender').value = p.jenis_kelamin || '';
+  $('profileRoleField').value = roleLabel(p.role);
+  $('profileWhatsapp').value = p.whatsapp || '';
+
+  const avatar = p.avatar_url || '';
+  $('profileAvatar').src = avatar || 'logo.png';
+  $('ktaPhoto').src = avatar || 'logo.png';
+
+  $('ktaName').textContent = p.full_name || '-';
+  $('ktaNia').textContent = p.nia || 'Belum tersedia';
+  $('ktaAngkatan').textContent = p.angkatan || '-';
+  $('ktaRole').textContent = roleLabel(p.role);
+
+  $('qrCode').innerHTML = '';
+  if (p.nia && window.QRCode) {
+    new QRCode($('qrCode'),{
+      text:p.nia,
+      width:110,
+      height:110,
+      correctLevel:QRCode.CorrectLevel.M
+    });
+  } else {
+    $('qrCode').textContent = 'NIA belum tersedia';
+  }
+}
+
+function setupRoleMenus() {
+  $('staffNav').classList.toggle(
+    'hidden',
+    !['pelatih','pembina'].includes(currentProfile.role)
+  );
+
+  $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
+  $('addAnnouncementBtn').classList.toggle('hidden',!isContentManager());
+  $('addMediaBtn').classList.toggle('hidden',!isContentManager());
+}
+
+async function loadHome() {
+  await loadSchedules();
+  await loadAnnouncements();
+  await loadMaterials();
+  await loadGallery();
+}
+
+/* =========================================================
+   NAVIGASI
+   ========================================================= */
+
+const pageNames = {
+  home:'Beranda',
+  profile:'Profil Saya',
+  kta:'Kartu Anggota',
+  attendance:'Absensi',
+  schedules:'Jadwal',
+  announcements:'Pengumuman',
+  materials:'Materi & Galeri',
+  members:'Data Anggota'
+};
+
+function showPage(page) {
+  if (page === 'members' && !['pelatih','pembina'].includes(currentProfile?.role)) {
+    return;
+  }
+
+  document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn[data-page]').forEach(el => el.classList.remove('active'));
+
+  $('page-'+page)?.classList.add('active');
+  document.querySelector(`.nav-btn[data-page="${page}"]`)?.classList.add('active');
+  $('pageTitle').textContent = pageNames[page] || 'Portal';
+  $('sidebar').classList.remove('open');
+
+  if (page === 'attendance') loadAttendance();
+  if (page === 'schedules') loadSchedules();
+  if (page === 'announcements') loadAnnouncements();
+  if (page === 'materials') {
+    loadMaterials();
+    loadGallery();
+  }
+  if (page === 'members') loadMembers();
+}
+
+document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
+  button.addEventListener('click',() => showPage(button.dataset.page));
+});
+$('mobileMenu').onclick = () => $('sidebar').classList.toggle('open');
+
+/* =========================================================
+   PROFIL: HANYA WHATSAPP DAN FOTO YANG DAPAT DIUBAH
+   ========================================================= */
+
+$('profileForm').addEventListener('submit',async event => {
+  event.preventDefault();
+  const {error} = await supabaseClient
+    .from('profiles')
+    .update({whatsapp:$('profileWhatsapp').value.trim()})
+    .eq('id',currentUser.id);
 
   if (error) {
-    alert('Gagal keluar: ' + error.message);
+    alert('Gagal menyimpan: '+error.message);
+    return;
+  }
+  currentProfile.whatsapp = $('profileWhatsapp').value.trim();
+  alert('Nomor WhatsApp berhasil diperbarui.');
+});
+
+$('uploadAvatarBtn').onclick = async () => {
+  const file = $('avatarInput').files[0];
+  if (!file) return alert('Pilih foto terlebih dahulu.');
+  if (!file.type.startsWith('image/')) return alert('File harus berupa gambar.');
+  if (file.size > 3*1024*1024) return alert('Ukuran foto maksimal 3 MB.');
+
+  const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  const {error:uploadError} = await supabaseClient.storage
+    .from('avatars').upload(path,file,{upsert:true});
+
+  if (uploadError) return alert('Gagal mengunggah foto: '+uploadError.message);
+
+  const {data} = supabaseClient.storage.from('avatars').getPublicUrl(path);
+  const {error:updateError} = await supabaseClient
+    .from('profiles')
+    .update({avatar_url:data.publicUrl})
+    .eq('id',currentUser.id);
+
+  if (updateError) return alert('Foto terunggah, tetapi profil gagal diperbarui: '+updateError.message);
+
+  currentProfile.avatar_url = data.publicUrl;
+  renderProfile();
+  alert('Foto profil berhasil diperbarui.');
+};
+
+$('printKta').onclick = () => window.print();
+
+/* =========================================================
+   JADWAL
+   ========================================================= */
+
+$('addScheduleBtn').onclick = () => $('scheduleFormCard').classList.toggle('hidden');
+$('cancelSchedule').onclick = () => $('scheduleFormCard').classList.add('hidden');
+
+async function loadSchedules() {
+  const {data,error} = await supabaseClient
+    .from('schedules')
+    .select('*')
+    .order('starts_at',{ascending:true});
+
+  if (error) {
+    $('scheduleList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
     return;
   }
 
-  dashboard.classList.add('hidden');
-  page.classList.remove('hidden');
-  showLogin();
+  schedulesCache = data || [];
+  $('attendanceSchedule').innerHTML =
+    '<option value="">Pilih jadwal kegiatan</option>' +
+    schedulesCache.map(s =>
+      `<option value="${s.id}">${escapeHTML(s.title)} — ${escapeHTML(formatDate(s.starts_at))}</option>`
+    ).join('');
+
+  $('scheduleList').innerHTML = schedulesCache.length
+    ? schedulesCache.map(s => `
+      <div class="list-item">
+        <h3>${escapeHTML(s.title)}</h3>
+        <p>${escapeHTML(s.description || '')}</p>
+        <div class="meta">Waktu: ${escapeHTML(formatDate(s.starts_at))}</div>
+        <div class="meta">Lokasi: ${escapeHTML(s.location || '-')}</div>
+        <div class="meta">Batas absensi: ${escapeHTML(formatDate(s.attendance_cutoff))}</div>
+        ${isScheduleManager() ? `<div class="actions" style="margin-top:12px">
+          <button class="btn btn-danger" onclick="deleteSchedule('${s.id}')">Hapus</button>
+          <button class="btn btn-secondary" onclick="markAbsent('${s.id}')">Tandai Alpa</button>
+        </div>`:''}
+      </div>
+    `).join('')
+    : '<div class="empty">Belum ada jadwal kegiatan.</div>';
 }
 
-document.getElementById('logoutButton').addEventListener('click', logout);
+$('scheduleForm').addEventListener('submit',async event => {
+  event.preventDefault();
+  if (!isScheduleManager()) return alert('Tidak memiliki izin.');
 
-// MEMULIHKAN SESI
-async function checkExistingSession() {
-  const { data, error } = await supabaseClient.auth.getSession();
-  if (error || !data.session) return;
-  await openDashboard(data.session.user);
+  const payload = {
+    title:$('scheduleTitle').value.trim(),
+    description:$('scheduleDescription').value.trim(),
+    location:$('scheduleLocation').value.trim(),
+    starts_at:new Date($('scheduleStart').value).toISOString(),
+    ends_at:$('scheduleEnd').value ? new Date($('scheduleEnd').value).toISOString() : null,
+    attendance_cutoff:$('scheduleCutoff').value ? new Date($('scheduleCutoff').value).toISOString() : null,
+    created_by:currentUser.id
+  };
+
+  const {error} = await supabaseClient.from('schedules').insert(payload);
+  if (error) return alert('Gagal membuat jadwal: '+error.message);
+
+  $('scheduleForm').reset();
+  $('scheduleFormCard').classList.add('hidden');
+  await loadSchedules();
+  alert('Jadwal berhasil dibuat.');
+});
+
+async function deleteSchedule(id) {
+  if (!isScheduleManager() || !confirm('Hapus jadwal ini beserta absensinya?')) return;
+  const {error} = await supabaseClient.from('schedules').delete().eq('id',id);
+  if (error) return alert(error.message);
+  loadSchedules();
 }
 
-checkExistingSession();
+async function markAbsent(id) {
+  if (!isScheduleManager() || !confirm('Tandai anggota yang belum mengisi sebagai Alpa?')) return;
+  const {data,error} = await supabaseClient.rpc('mark_absent_members',{
+    target_schedule_id:id
+  });
+  if (error) return alert('Gagal menandai Alpa: '+error.message);
+  alert(`${data} anggota ditandai Alpa.`);
+  loadAttendance();
+}
+
+/* =========================================================
+   ABSENSI
+   ========================================================= */
+
+async function loadAttendance() {
+  let query = supabaseClient
+    .from('attendance')
+    .select('*,schedules(title,starts_at)')
+    .order('created_at',{ascending:false})
+    .limit(100);
+
+  if (!['pelatih','pembina'].includes(currentProfile.role)) {
+    query = query.eq('user_id',currentUser.id);
+  }
+
+  const {data,error} = await query;
+  if (error) {
+    $('attendanceList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  $('attendanceList').innerHTML = data?.length ? data.map(a => `
+    <div class="list-item">
+      <h3>${escapeHTML(a.schedules?.title || 'Kegiatan')}</h3>
+      <div>${statusBadge(a.status)}</div>
+      <div class="meta">${escapeHTML(formatDate(a.created_at))}</div>
+      <p>${escapeHTML(a.note || '')}</p>
+    </div>
+  `).join('') : '<div class="empty">Belum ada riwayat absensi.</div>';
+}
+
+$('attendanceForm').addEventListener('submit',async event => {
+  event.preventDefault();
+  const scheduleId = $('attendanceSchedule').value;
+  if (!scheduleId) return alert('Pilih jadwal terlebih dahulu.');
+
+  const schedule = schedulesCache.find(s => s.id === scheduleId);
+  if (!schedule) return alert('Jadwal tidak ditemukan.');
+
+  const existing = await supabaseClient
+    .from('attendance')
+    .select('id')
+    .eq('schedule_id',scheduleId)
+    .eq('user_id',currentUser.id)
+    .maybeSingle();
+
+  if (existing.data) return alert('Kamu sudah mengisi absensi untuk jadwal ini.');
+
+  let photoPath = null;
+  const file = $('attendancePhoto').files[0];
+
+  if (file) {
+    if (!file.type.startsWith('image/')) return alert('Bukti harus berupa gambar.');
+    if (file.size > 4*1024*1024) return alert('Ukuran foto maksimal 4 MB.');
+
+    photoPath = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+    const {error:photoError} = await supabaseClient.storage
+      .from('attendance').upload(photoPath,file);
+
+    if (photoError) return alert('Gagal mengunggah bukti: '+photoError.message);
+  }
+
+  const payload = {
+    schedule_id:scheduleId,
+    user_id:currentUser.id,
+    attendance_date:new Date(schedule.starts_at).toLocaleDateString('en-CA',{
+      timeZone:'Asia/Jakarta'
+    }),
+    status:$('attendanceStatus').value,
+    note:$('attendanceNote').value.trim(),
+    photo_url:photoPath
+  };
+
+  const {error} = await supabaseClient.from('attendance').insert(payload);
+  if (error) return alert('Gagal mengirim absensi: '+error.message);
+
+  $('attendanceForm').reset();
+  await loadAttendance();
+  alert('Absensi berhasil dikirim.');
+});
+
+/* =========================================================
+   PENGUMUMAN
+   ========================================================= */
+
+$('addAnnouncementBtn').onclick = () => $('announcementFormCard').classList.toggle('hidden');
+$('cancelAnnouncement').onclick = () => $('announcementFormCard').classList.add('hidden');
+
+async function loadAnnouncements() {
+  const {data,error} = await supabaseClient
+    .from('announcements')
+    .select('*')
+    .order('created_at',{ascending:false});
+
+  if (error) {
+    $('announcementList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  $('announcementList').innerHTML = data?.length ? data.map(a => `
+    <div class="list-item">
+      <h3>${escapeHTML(a.title)}</h3>
+      <p>${escapeHTML(a.content)}</p>
+      <div class="meta">${escapeHTML(formatDate(a.created_at))}</div>
+      ${isContentManager() ? `<div class="actions" style="margin-top:10px">
+        <button class="btn btn-danger" onclick="deleteAnnouncement('${a.id}')">Hapus</button>
+      </div>`:''}
+    </div>
+  `).join('') : '<div class="empty">Belum ada pengumuman.</div>';
+}
+
+$('announcementForm').addEventListener('submit',async event => {
+  event.preventDefault();
+  if (!isContentManager()) return alert('Tidak memiliki izin.');
+
+  const {error} = await supabaseClient.from('announcements').insert({
+    title:$('announcementTitle').value.trim(),
+    content:$('announcementContent').value.trim(),
+    created_by:currentUser.id
+  });
+
+  if (error) return alert('Gagal membuat pengumuman: '+error.message);
+
+  $('announcementForm').reset();
+  $('announcementFormCard').classList.add('hidden');
+  await loadAnnouncements();
+  alert('Pengumuman berhasil diterbitkan.');
+});
+
+async function deleteAnnouncement(id) {
+  if (!isContentManager() || !confirm('Hapus pengumuman ini?')) return;
+  const {error} = await supabaseClient.from('announcements').delete().eq('id',id);
+  if (error) return alert(error.message);
+  loadAnnouncements();
+}
+
+/* =========================================================
+   MATERI DAN GALERI
+   ========================================================= */
+
+$('addMediaBtn').onclick = () => $('mediaFormCard').classList.toggle('hidden');
+$('cancelMedia').onclick = () => $('mediaFormCard').classList.add('hidden');
+
+async function loadMaterials() {
+  const {data,error} = await supabaseClient
+    .from('materials').select('*').order('created_at',{ascending:false});
+
+  if (error) {
+    $('materialsList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  $('materialsList').innerHTML = data?.length ? data.map(m => `
+    <div class="list-item">
+      <h3>${escapeHTML(m.title)}</h3>
+      <p>${escapeHTML(m.description || '')}</p>
+      ${m.file_url ? `<a href="${escapeHTML(m.file_url)}" target="_blank" rel="noopener">Buka materi</a>`:''}
+      ${isContentManager() ? `<div class="actions" style="margin-top:10px">
+        <button class="btn btn-danger" onclick="deleteMaterial('${m.id}')">Hapus</button>
+      </div>`:''}
+    </div>
+  `).join('') : '<div class="empty">Belum ada materi.</div>';
+}
+
+async function loadGallery() {
+  const {data,error} = await supabaseClient
+    .from('gallery').select('*').order('created_at',{ascending:false});
+
+  if (error) {
+    $('galleryList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  $('galleryList').innerHTML = data?.length ? data.map(g => `
+    <div class="list-item">
+      <img src="${escapeHTML(g.image_url)}" alt="${escapeHTML(g.title || 'Galeri')}"
+        style="width:100%;max-height:220px;object-fit:cover;border-radius:8px">
+      <h3 style="margin-top:10px">${escapeHTML(g.title || 'Galeri')}</h3>
+      <p>${escapeHTML(g.description || '')}</p>
+      ${isContentManager() ? `<div class="actions">
+        <button class="btn btn-danger" onclick="deleteGallery('${g.id}')">Hapus</button>
+      </div>`:''}
+    </div>
+  `).join('') : '<div class="empty">Belum ada foto galeri.</div>';
+}
+
+$('mediaForm').addEventListener('submit',async event => {
+  event.preventDefault();
+  if (!isContentManager()) return alert('Tidak memiliki izin.');
+
+  const file = $('mediaFile').files[0];
+  if (!file) return alert('Pilih file terlebih dahulu.');
+  if (file.size > 15*1024*1024) return alert('Ukuran file maksimal 15 MB.');
+
+  const type = $('mediaType').value;
+  const isGallery = type === 'gallery';
+
+  if (isGallery && !file.type.startsWith('image/')) {
+    return alert('Galeri hanya menerima file gambar.');
+  }
+
+  const path = `content/${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  const {error:uploadError} = await supabaseClient.storage
+    .from('portal-media').upload(path,file);
+
+  if (uploadError) return alert('Gagal mengunggah file: '+uploadError.message);
+
+  const {data:urlData} = supabaseClient.storage
+    .from('portal-media').getPublicUrl(path);
+
+  let result;
+
+  if (isGallery) {
+    result = await supabaseClient.from('gallery').insert({
+      title:$('mediaTitle').value.trim(),
+      description:$('mediaDescription').value.trim(),
+      image_url:urlData.publicUrl,
+      created_by:currentUser.id
+    });
+  } else {
+    result = await supabaseClient.from('materials').insert({
+      title:$('mediaTitle').value.trim(),
+      description:$('mediaDescription').value.trim(),
+      file_url:urlData.publicUrl,
+      file_name:file.name,
+      created_by:currentUser.id
+    });
+  }
+
+  if (result.error) return alert('File terunggah, tetapi data gagal disimpan: '+result.error.message);
+
+  $('mediaForm').reset();
+  $('mediaFormCard').classList.add('hidden');
+  await loadMaterials();
+  await loadGallery();
+  alert('Konten berhasil diunggah.');
+});
+
+async function deleteMaterial(id) {
+  if (!isContentManager() || !confirm('Hapus materi ini?')) return;
+  const {error} = await supabaseClient.from('materials').delete().eq('id',id);
+  if (error) return alert(error.message);
+  loadMaterials();
+}
+
+async function deleteGallery(id) {
+  if (!isContentManager() || !confirm('Hapus foto galeri ini?')) return;
+  const {error} = await supabaseClient.from('gallery').delete().eq('id',id);
+  if (error) return alert(error.message);
+  loadGallery();
+}
+
+/* =========================================================
+   DATA ANGGOTA
+   Hanya Pelatih/Pembina yang dapat membaca seluruh profil.
+   Hanya Pelatih yang dapat menyetujui dan mengubah jabatan.
+   ========================================================= */
+
+async function loadMembers() {
+  if (!['pelatih','pembina'].includes(currentProfile.role)) return;
+
+  const {data,error} = await supabaseClient
+    .from('profiles')
+    .select('id,full_name,username,whatsapp,angkatan,kelas,nia,role,status')
+    .order('created_at',{ascending:false});
+
+  if (error) {
+    $('memberList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+    return;
+  }
+
+  $('memberList').innerHTML = data?.length ? `
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nama</th><th>Angkatan</th><th>NIA</th>
+          <th>Jabatan</th><th>Status</th><th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      ${data.map(m => `
+        <tr>
+          <td>${escapeHTML(m.full_name || '-')}<br><span class="muted">${escapeHTML(m.username || '')}</span></td>
+          <td>${escapeHTML(m.angkatan || '-')}</td>
+          <td>${escapeHTML(m.nia || '-')}</td>
+          <td>${escapeHTML(roleLabel(m.role))}</td>
+          <td>${statusBadge(m.status)}</td>
+          <td>
+            ${isCoach() && m.id !== currentUser.id ? `
+              <div class="actions">
+                ${m.status !== 'approved' ? `
+                  <button class="btn btn-success" onclick="reviewMember('${m.id}','approved','anggota')">Setujui</button>
+                  <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
+                `:''}
+                ${m.status === 'approved' ? `
+                  <select id="role-${m.id}" style="min-width:125px">
+                    <option value="anggota" ${m.role==='anggota'?'selected':''}>Anggota</option>
+                    <option value="ketua" ${m.role==='ketua'?'selected':''}>Ketua</option>
+                    <option value="wakil_ketua" ${m.role==='wakil_ketua'?'selected':''}>Wakil Ketua</option>
+                    <option value="pembina" ${m.role==='pembina'?'selected':''}>Pembina</option>
+                    <option value="pelatih" ${m.role==='pelatih'?'selected':''}>Pelatih</option>
+                  </select>
+                  <button class="btn" onclick="changeMemberRole('${m.id}')">Ubah</button>
+                `:''}
+              </div>
+            `:'-'}
+          </td>
+        </tr>
+      `).join('')}
+      </tbody>
+    </table>
+    </div>
+  ` : '<div class="empty">Belum ada data anggota.</div>';
+}
+
+async function reviewMember(id,decision,role) {
+  if (!isCoach()) return alert('Hanya Pelatih yang dapat melakukan persetujuan.');
+  const label = decision === 'approved' ? 'menyetujui' : 'menolak';
+  if (!confirm(`Yakin ingin ${label} pendaftaran ini?`)) return;
+
+  const {error} = await supabaseClient.rpc('review_member',{
+    target_user_id:id,
+    decision,
+    assigned_role:role
+  });
+
+  if (error) return alert('Gagal memproses anggota: '+error.message);
+  alert('Data anggota berhasil diproses.');
+  loadMembers();
+}
+
+async function changeMemberRole(id) {
+  if (!isCoach()) return alert('Hanya Pelatih yang dapat mengubah jabatan.');
+  const role = $('role-'+id)?.value;
+  if (!role || !confirm('Ubah jabatan anggota ini?')) return;
+
+  const {error} = await supabaseClient.rpc('review_member',{
+    target_user_id:id,
+    decision:'approved',
+    assigned_role:role
+  });
+
+  if (error) return alert(error.message);
+  alert('Jabatan berhasil diperbarui.');
+  loadMembers();
+}
+
+/* =========================================================
+   VERIFIKASI QR KTA
+   ========================================================= */
+
+async function verifyNia(inputNia) {
+  const {data,error} = await supabaseClient.rpc('verify_member_nia',{
+    input_nia:inputNia
+  });
+  if (error) {
+    alert('Verifikasi gagal: '+error.message);
+    return;
+  }
+  if (!data?.length) {
+    alert('KTA tidak ditemukan atau tidak aktif.');
+    return;
+  }
+  const member = data[0];
+  alert(
+    'KTA VALID\n\nNama: '+member.full_name+
+    '\nNIA: '+member.nia+
+    '\nAngkatan: '+member.angkatan+
+    '\nJabatan: '+roleLabel(member.role)
+  );
+}
+window.verifyNia = verifyNia;
+
+/* =========================================================
+   LOGOUT DAN PEMULIHAN SESSION
+   ========================================================= */
+
+$('logoutBtn').onclick = async () => {
+  const {error} = await supabaseClient.auth.signOut();
+  if (error) return alert('Gagal keluar: '+error.message);
+
+  currentUser = null;
+  currentProfile = null;
+  showAuth();
+};
+
+async function initializeApp() {
+  const {data,error} = await supabaseClient.auth.getSession();
+  if (error) {
+    showAuth();
+    return;
+  }
+  if (data.session?.user) {
+    await openDashboard(data.session.user);
+  } else {
+    showAuth();
+  }
+}
+
+supabaseClient.auth.onAuthStateChange((event,session) => {
+  if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    currentProfile = null;
+    showAuth();
+  }
+});
+
+initializeApp();
 </script>
+
+<style>
+@media print {
+  body{background:white;color:black}
+  body *{visibility:hidden}
+  #ktaCard,#ktaCard *{visibility:visible}
+  #ktaCard{
+    position:absolute;left:0;top:0;
+    color:white!important;
+    width:480px;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  #printKta{display:none}
+}
+</style>
 </body>
 </html>
