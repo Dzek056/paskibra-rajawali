@@ -470,7 +470,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
     <button class="nav-btn" data-page="attendance"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8M9 3h6v3H9z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="m8 13 2.5 2.5L16 10"/></svg></span>Absensi</button>
     <button class="nav-btn" data-page="schedules"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg></span>Jadwal</button>
     <button class="nav-btn" data-page="announcements"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-2-4M21 9v5"/></svg></span>Pengumuman</button>
-    <button class="nav-btn" data-page="materials"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h6"/></svg></span>Materi & Galeri</button>
+    <button class="nav-btn" data-page="materials"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h6"/></svg></span>Materi</button>
     <button class="nav-btn" data-page="organization">♙ &nbsp; Struktur Organisasi</button>
     <button class="nav-btn" data-page="notifications">♢ &nbsp; Notifikasi</button>
     <button class="nav-btn" data-page="archives">▤ &nbsp; Arsip Organisasi</button>
@@ -706,20 +706,19 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
       <div id="announcementList"></div>
     </section>
 
-    <!-- MATERI DAN GALERI -->
+    <!-- MATERI -->
     <section id="page-materials" class="page-section">
       <div class="section-head">
         <h2>Materi</h2>
         <button id="addMediaBtn" class="btn hidden">+ Tambah Konten</button>
       </div>
       <div id="mediaFormCard" class="card hidden" style="margin-bottom:18px">
-        <h3>Tambah Materi atau Foto Galeri</h3>
+        <h3>Tambah Materi</h3>
         <form id="mediaForm">
           <div class="form-group">
             <label>Jenis konten</label>
             <select id="mediaType">
               <option value="materials">Materi / Dokumen</option>
-              <option value="gallery">Foto Galeri</option>
             </select>
           </div>
           <div class="form-group"><label>Judul</label><input id="mediaTitle" required></div>
