@@ -4,574 +4,711 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101010">
-<meta name="description" content="Website resmi Paskibra Rajawali. Disiplin, tangguh, berintegritas dan berjiwa nasionalis.">
-<title>Paskibra Rajawali | Official Website</title>
+<meta name="theme-color" content="#080808">
+<title>Paskibra Rajawali | Member Portal</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root {
-  --black: #101010;
-  --black2: #191919;
-  --red: #c8102e;
-  --red2: #ed1c35;
-  --white: #ffffff;
-  --silver: #c8cdd2;
-  --muted: #a6a6a6;
+  --black:#080808;
+  --panel:#111111;
+  --red:#c8102e;
+  --red-light:#ed294b;
+  --gold:#d4af37;
+  --gold-light:#ffe69a;
+  --gold-dark:#99751d;
+  --silver:#c5c8ce;
+  --white:#ffffff;
+  --muted:#999999;
 }
 
 * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  scroll-behavior: smooth;
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
 }
 
 body {
-  background: var(--black);
-  color: var(--white);
-  font-family: 'Montserrat', sans-serif;
-  overflow-x: hidden;
+  min-height:100vh;
+  background:var(--black);
+  color:var(--white);
+  font-family:'Montserrat',sans-serif;
 }
 
-a { text-decoration: none; color: inherit; }
+button,input,select {
+  font:inherit;
+}
 
-/* HEADER */
-header {
-  position: fixed;
-  z-index: 1000;
-  width: 100%;
-  top: 0;
-  left: 0;
-  padding: 19px 8%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: rgba(12,12,12,.92);
-  backdrop-filter: blur(15px);
-  border-bottom: 1px solid rgba(200,205,210,.2);
+.page {
+  min-height:100vh;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+}
+
+/* BRAND PANEL */
+
+.brand-panel {
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:55px 8%;
+  background:
+    radial-gradient(ellipse at 70% 45%,rgba(200,16,46,.20),transparent 55%),
+    radial-gradient(ellipse at 10% 90%,rgba(212,175,55,.12),transparent 45%),
+    linear-gradient(140deg,#191919,#050505 75%);
+  border-right:1px solid #34302a;
+}
+
+.brand-panel::before {
+  content:"";
+  position:absolute;
+  width:420px;
+  height:420px;
+  border:1px solid rgba(212,175,55,.20);
+  border-radius:50%;
+  right:-180px;
+  top:20%;
+  box-shadow:
+    0 0 0 35px rgba(212,175,55,.035),
+    0 0 0 75px rgba(255,255,255,.015);
+  animation:float 7s ease-in-out infinite;
+}
+
+.brand-panel::after {
+  content:"";
+  position:absolute;
+  width:260px;
+  height:260px;
+  background:rgba(212,175,55,.14);
+  filter:blur(100px);
+  left:5%;
+  bottom:10%;
+}
+
+@keyframes float {
+  0%,100% {transform:translateY(0)}
+  50% {transform:translateY(-18px)}
+}
+
+.brand-top,.brand-content,.brand-bottom {
+  position:relative;
+  z-index:1;
+}
+
+.brand-top {
+  display:flex;
+  align-items:center;
+  gap:14px;
 }
 
 .logo {
-  font-family: 'Cinzel', serif;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  background: linear-gradient(180deg,#fff 10%,#a5abb0 48%,#fff 75%,#737980);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  width:55px;
+  height:55px;
+  display:grid;
+  place-items:center;
+  border:2px solid var(--gold);
+  border-radius:50%;
+  color:var(--gold-light);
+  font-family:'Cinzel',serif;
+  font-size:24px;
+  font-weight:800;
+  box-shadow:0 0 20px rgba(212,175,55,.2);
 }
 
-nav {
-  display: flex;
-  gap: 30px;
+.brand-name {
+  font-family:'Cinzel',serif;
+  font-size:15px;
+  letter-spacing:2px;
+  font-weight:700;
 }
 
-nav a {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: #ddd;
-  transition: .3s;
+.brand-name span {
+  display:block;
+  color:var(--gold);
+  font-family:'Montserrat',sans-serif;
+  font-size:9px;
+  letter-spacing:4px;
+  margin-top:5px;
 }
 
-nav a:hover { color: var(--red2); }
-
-/* HERO */
-.hero {
-  min-height: 100vh;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  padding: 150px 20px 100px;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 35%,rgba(200,16,46,.20),transparent 55%),
-    linear-gradient(135deg,#090909,#191919 50%,#080808);
-}
-
-.hero::before,
-.hero::after {
-  content: "";
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border: 1px solid rgba(200,205,210,.12);
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-
-.hero::before { top: -250px; left: -180px; }
-.hero::after { bottom: -300px; right: -150px; }
-
-.hero-content {
-  position: relative;
-  z-index: 2;
-  max-width: 950px;
-  animation: appear 1.2s ease;
+.brand-content {
+  max-width:570px;
+  padding:70px 0;
 }
 
 .eyebrow {
-  color: var(--red2);
-  font-size: 11px;
-  letter-spacing: 5px;
-  font-weight: 800;
-  margin-bottom: 28px;
+  color:var(--gold);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:5px;
+  margin-bottom:22px;
 }
 
-.hero-line {
-  width: 85px;
-  height: 3px;
-  background: linear-gradient(90deg,transparent,var(--red2),transparent);
-  margin: 0 auto 28px;
+.brand-content h1 {
+  font-family:'Cinzel',serif;
+  font-size:clamp(38px,5vw,68px);
+  line-height:1.15;
+  letter-spacing:2px;
+  background:linear-gradient(120deg,#fff,#bfc2c7 50%,#fff);
+  color:transparent;
+  background-clip:text;
+  -webkit-background-clip:text;
 }
 
-.hero h1 {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(35px,7vw,82px);
-  line-height: 1.2;
-  letter-spacing: 3px;
-  font-weight: 800;
-  background: linear-gradient(
-    180deg,#fff 5%,#d9dde0 28%,#777e85 48%,
-    #fff 58%,#9ca3aa 78%,#fff 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 5px 18px rgba(255,255,255,.12));
+.brand-content h1 span {
+  background:linear-gradient(100deg,#fff0ae,#d4af37,#99751d,#ffe69a);
+  color:transparent;
+  background-clip:text;
+  -webkit-background-clip:text;
 }
 
-.hero h2 {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(13px,2vw,20px);
-  letter-spacing: 8px;
-  color: var(--red2);
-  margin-top: 17px;
+.brand-content p {
+  max-width:430px;
+  color:#aaa;
+  line-height:1.9;
+  font-size:13px;
+  margin-top:25px;
 }
 
-.hero p {
-  max-width: 650px;
-  margin: 30px auto 0;
-  line-height: 2;
-  font-size: 14px;
-  color: #c5c5c5;
-  font-weight: 400;
+.red-line {
+  width:90px;
+  height:3px;
+  background:linear-gradient(90deg,var(--red),var(--gold));
+  margin-top:28px;
+  box-shadow:0 0 15px rgba(212,175,55,.3);
 }
 
-.hero-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-top: 38px;
+.brand-bottom {
+  color:#a18d50;
+  font-size:10px;
+  letter-spacing:2px;
 }
 
-.btn {
-  padding: 15px 28px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  transition: .3s;
-}
+/* FORM PANEL */
 
-.btn-primary {
-  background: linear-gradient(135deg,#ed1c35,#a0001c);
-  color: white;
-  border: 1px solid #f04a5e;
-  box-shadow: 0 5px 25px rgba(200,16,46,.25);
-}
-
-.btn-primary:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 35px rgba(200,16,46,.5);
-}
-
-.btn-outline {
-  border: 1px solid #aeb4ba;
-  color: white;
-}
-
-.btn-outline:hover {
-  background: white;
-  color: black;
-}
-
-/* SECTION GENERAL */
-section {
-  padding: 100px 9%;
-}
-
-.section-label {
-  color: var(--red2);
-  font-size: 10px;
-  letter-spacing: 5px;
-  font-weight: 800;
-  margin-bottom: 16px;
-}
-
-.section-title {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(27px,4vw,43px);
-  letter-spacing: 1px;
-  margin-bottom: 20px;
-}
-
-.section-title span { color: var(--red2); }
-
-.section-line {
-  width: 65px;
-  height: 3px;
-  background: linear-gradient(90deg,var(--red),#fff);
-  margin: 0 auto 30px;
-}
-
-/* ABOUT */
-.about {
-  background: #f4f4f4;
-  color: #171717;
-  text-align: center;
-}
-
-.about .section-label { color: var(--red); }
-
-.about p {
-  max-width: 780px;
-  margin: auto;
-  color: #555;
-  font-size: 14px;
-  line-height: 2.1;
-}
-
-.about-box {
-  max-width: 850px;
-  margin: 45px auto 0;
-  padding: 35px;
-  border: 1px solid #d0d0d0;
-  border-top: 3px solid var(--red);
-  background: white;
-}
-
-/* VALUES */
-.values {
-  text-align: center;
+.form-panel {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:45px 8%;
   background:
-    radial-gradient(ellipse at center,rgba(200,16,46,.09),transparent 70%),
-    #111;
+    radial-gradient(ellipse at 100% 0%,rgba(200,16,46,.08),transparent 45%),
+    radial-gradient(ellipse at 0% 100%,rgba(212,175,55,.06),transparent 45%),
+    #0b0b0b;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-  gap: 22px;
-  margin-top: 50px;
+.auth-box {
+  width:100%;
+  max-width:440px;
 }
 
-.card {
-  padding: 38px 25px;
-  background: linear-gradient(145deg,#202020,#111);
-  border: 1px solid #414141;
-  border-bottom: 3px solid var(--red);
-  transition: .4s;
-  position: relative;
-  overflow: hidden;
+.mobile-brand {
+  display:none;
+  align-items:center;
+  gap:12px;
+  margin-bottom:40px;
 }
 
-.card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(90deg,transparent,#fff,transparent);
-  transition: .6s;
+.form-heading {
+  margin-bottom:30px;
 }
 
-.card:hover::before { left: 100%; }
-
-.card:hover {
-  transform: translateY(-9px);
-  border-color: #999;
-  box-shadow: 0 15px 35px #000;
+.form-heading .eyebrow {
+  margin-bottom:12px;
+  font-size:10px;
 }
 
-.card .number {
-  font-family: 'Cinzel',serif;
-  font-size: 32px;
-  color: var(--red2);
-  margin-bottom: 18px;
+.form-heading h2 {
+  font-family:'Cinzel',serif;
+  font-size:31px;
+  letter-spacing:1px;
 }
 
-.card h3 {
-  font-family: 'Cinzel',serif;
-  font-size: 17px;
-  margin-bottom: 15px;
-  color: white;
+.form-heading p {
+  color:var(--muted);
+  font-size:12px;
+  margin-top:10px;
+  line-height:1.7;
 }
 
-.card p {
-  font-size: 12px;
-  color: #aaa;
-  line-height: 1.9;
+/* INPUT */
+
+.field {
+  margin-bottom:17px;
 }
 
-/* QUOTE */
-.quote {
-  background: linear-gradient(110deg,#a90020,#171717 75%);
-  text-align: center;
-  padding: 75px 10%;
+.field label {
+  display:block;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1px;
+  margin-bottom:9px;
+  color:#d4d4d4;
 }
 
-.quote h2 {
-  font-family: 'Cinzel',serif;
-  font-size: clamp(22px,4vw,36px);
-  letter-spacing: 2px;
-  line-height: 1.6;
+.field input,.field select {
+  width:100%;
+  height:48px;
+  border:1px solid #393939;
+  border-radius:8px;
+  background:#151515;
+  color:white;
+  padding:0 14px;
+  outline:none;
+  font-size:12px;
+  transition:.25s;
 }
 
-.quote p {
-  font-size: 11px;
-  letter-spacing: 4px;
-  margin-top: 18px;
-  color: #ddd;
+.field input:focus,.field select:focus {
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(212,175,55,.12);
 }
 
-/* FOOTER */
-footer {
-  background: #080808;
-  border-top: 1px solid #444;
-  padding: 45px 8% 25px;
-  text-align: center;
+.field input::placeholder {
+  color:#666;
 }
 
-.footer-logo {
-  font-family: 'Cinzel',serif;
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: 3px;
-  color: #ddd;
-  margin-bottom: 15px;
+.field select option {
+  background:#151515;
 }
 
-footer p {
-  color: #999;
-  font-size: 11px;
-  line-height: 2;
+.form-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0 13px;
 }
 
-.footer-line {
-  height: 1px;
-  max-width: 500px;
-  background: linear-gradient(90deg,transparent,#aaa,transparent);
-  margin: 25px auto;
+/* BUTTON */
+
+.primary-btn {
+  width:100%;
+  min-height:49px;
+  border:1px solid var(--gold-dark);
+  border-radius:8px;
+  color:#100d05;
+  background:linear-gradient(110deg,#a98221,#ffe69a 50%,#bd941f);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:2px;
+  cursor:pointer;
+  transition:.25s;
+  margin-top:8px;
 }
 
-/* FLOATING EFFECT */
-.hero h1 {
-  animation: floating 4s ease-in-out infinite;
-}
-/* ROYAL FLOATING EFFECT */
-.hero h1 {
-  display: inline-block;
-  animation: royalFloat 5s ease-in-out infinite;
-  transform-origin: center;
-  will-change: transform;
+.primary-btn:hover {
+  transform:translateY(-2px);
+  box-shadow:0 8px 25px rgba(212,175,55,.22);
 }
 
-@keyframes royalFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
+.primary-btn:disabled {
+  opacity:.6;
+  cursor:wait;
+  transform:none;
+}
+
+.switch-text {
+  text-align:center;
+  color:#888;
+  font-size:11px;
+  margin-top:24px;
+}
+
+.switch-text button {
+  border:0;
+  background:none;
+  color:var(--gold-light);
+  font-weight:800;
+  cursor:pointer;
+  margin-left:4px;
+}
+
+.notice {
+  display:none;
+  padding:13px;
+  margin-bottom:20px;
+  border-radius:8px;
+  background:#191919;
+  border:1px solid #393939;
+  color:#ddd;
+  font-size:11px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+
+.notice.show {display:block}
+.notice.error {border-color:#a52a3c;color:#ff9baa}
+.notice.success {border-color:#99751d;color:#ffe69a}
+.hidden {display:none!important}
+
+.form-footer {
+  text-align:center;
+  color:#777;
+  font-size:9px;
+  letter-spacing:1px;
+  margin-top:35px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:850px) {
+  .page {grid-template-columns:1fr}
+  .brand-panel {display:none}
+  .form-panel {
+    min-height:100vh;
+    padding:35px 22px;
   }
-  25% {
-    transform: translate3d(-5px, -12px, 0) rotate(-1deg);
-  }
-  50% {
-    transform: translate3d(0, -20px, 0) rotate(0deg);
-  }
-  75% {
-    transform: translate3d(5px, -10px, 0) rotate(1deg);
-  }
+  .mobile-brand {display:flex}
+  .auth-box {max-width:460px}
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(25px);
-  transition: opacity .8s ease,transform .8s ease;
-}
-
-.reveal.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* MOBILE */
-@media(max-width:700px) {
-  header {
-    padding: 15px 5%;
-    flex-direction: column;
-    gap: 15px;
-  }
-
-  .logo { font-size: 16px; }
-
-  nav {
-    gap: 17px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  nav a {
-    font-size: 9px;
-    letter-spacing: 1px;
-  }
-
-  .hero { min-height: 90vh; padding-top: 160px; }
-
-  .hero h2 { letter-spacing: 4px; }
-
-  section { padding: 75px 7%; }
-
-  .about-box { padding: 25px 18px; }
-
-  .quote { padding: 65px 7%; }
+@media(max-width:430px) {
+  .form-grid {grid-template-columns:1fr}
+  .form-heading h2 {font-size:27px}
 }
 </style>
 </head>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script>
-  const SUPABASE_URL = 'https://cprnvnwyauwehaukongn.supabase.co';
-
-  const SUPABASE_ANON_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
-
-  const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
-</script>
 <body>
+<main class="page">
 
-<header>
-  <div class="logo">PASKIBRA RAJAWALI</div>
-  <nav>
-    <a href="#beranda">Beranda</a>
-    <a href="#profil">Profil</a>
-    <a href="#nilai">Nilai Kami</a>
-  </nav>
-</header>
+<section class="brand-panel">
 
-<main>
+  <div class="brand-top">
+    <div class="logo">R</div>
+    <div class="brand-name">
+      PASKIBRA RAJAWALI
+      <span>MEMBER PORTAL</span>
+    </div>
+  </div>
 
-<div class="hero" id="beranda">
-  <div class="hero-content">
-    <div class="eyebrow">OFFICIAL ORGANIZATION WEBSITE</div>
-    <div class="hero-line"></div>
+  <div class="brand-content">
+    <div class="eyebrow">DISCIPLINE · UNITY · HONOR</div>
 
-    <h1>PASKIBRA<br>RAJAWALI</h1>
-    <h2>DISCIPLINE • HONOR • UNITY</h2>
+    <h1>
+      ONE TEAM.<br>
+      <span>ONE SPIRIT.</span>
+    </h1>
 
     <p>
-      Membentuk generasi yang disiplin, tangguh,
-      bertanggung jawab, dan berjiwa nasionalis
-      melalui semangat pengabdian kepada bangsa.
+      Portal resmi anggota Paskibra Rajawali.
+      Satu ruang untuk informasi, kegiatan, materi,
+      dan perjalanan organisasi.
     </p>
 
-    <div class="hero-buttons">
-      <a href="#profil" class="btn btn-primary">Kenali Kami</a>
-      <a href="#nilai" class="btn btn-outline">Jelajahi</a>
-    </div>
+    <div class="red-line"></div>
   </div>
-</div>
 
-<section class="about reveal" id="profil">
-  <div class="section-label">WHO WE ARE</div>
-  <h2 class="section-title">TENTANG <span>KAMI</span></h2>
-  <div class="section-line"></div>
-
-  <div class="about-box">
-    <p>
-      Paskibra Rajawali merupakan organisasi yang menjadi
-      wadah pembentukan karakter, kedisiplinan, kepemimpinan,
-      dan rasa cinta tanah air. Dengan semangat kebersamaan,
-      kami terus berusaha mencetak generasi muda yang
-      berintegritas dan berprestasi.
-    </p>
+  <div class="brand-bottom">
+    PASKIBRA RAJAWALI · MEMBER ACCESS
   </div>
+
 </section>
 
-<section class="values reveal" id="nilai">
-  <div class="section-label">OUR PRINCIPLES</div>
-  <h2 class="section-title">NILAI-NILAI <span>KAMI</span></h2>
-  <div class="section-line"></div>
+<section class="form-panel">
+<div class="auth-box">
 
-  <div class="cards">
-    <div class="card">
-      <div class="number">01</div>
-      <h3>DISIPLIN</h3>
-      <p>
-        Menanamkan sikap disiplin, tanggung jawab,
-        dan ketegasan dalam setiap tindakan.
-      </p>
-    </div>
-
-    <div class="card">
-      <div class="number">02</div>
-      <h3>SOLIDARITAS</h3>
-      <p>
-        Membangun kekompakan, persaudaraan,
-        dan semangat kebersamaan.
-      </p>
-    </div>
-
-    <div class="card">
-      <div class="number">03</div>
-      <h3>NASIONALISME</h3>
-      <p>
-        Menumbuhkan rasa cinta, bangga,
-        dan pengabdian terhadap tanah air.
-      </p>
+  <div class="mobile-brand">
+    <div class="logo">R</div>
+    <div class="brand-name">
+      PASKIBRA RAJAWALI
+      <span>MEMBER PORTAL</span>
     </div>
   </div>
-</section>
 
-<div class="quote reveal">
-  <h2>"SATU BARISAN,<br>SATU SEMANGAT,<br>SATU PENGABDIAN."</h2>
-  <p>PASKIBRA RAJAWALI</p>
+  <div id="notice" class="notice"></div>
+
+  <!-- LOGIN -->
+
+  <form id="loginForm">
+
+    <div class="form-heading">
+      <div class="eyebrow">MEMBER ACCESS</div>
+      <h2>Selamat Datang</h2>
+      <p>Masuk menggunakan akun anggota Paskibra Rajawali.</p>
+    </div>
+
+    <div class="field">
+      <label for="loginEmail">EMAIL</label>
+      <input id="loginEmail" type="email"
+        placeholder="nama@email.com" required autocomplete="email">
+    </div>
+
+    <div class="field">
+      <label for="loginPassword">PASSWORD</label>
+      <input id="loginPassword" type="password"
+        placeholder="Masukkan password" required autocomplete="current-password">
+    </div>
+
+    <button class="primary-btn" type="submit" id="loginButton">
+      MASUK KE PORTAL
+    </button>
+
+    <div class="switch-text">
+      Belum memiliki akun?
+      <button type="button" id="showRegister">Daftar sekarang</button>
+    </div>
+  </form>
+
+  <!-- REGISTER -->
+
+  <form id="registerForm" class="hidden">
+
+    <div class="form-heading">
+      <div class="eyebrow">NEW MEMBER</div>
+      <h2>Pendaftaran</h2>
+      <p>Lengkapi data diri untuk mengajukan keanggotaan.</p>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="fullName">NAMA LENGKAP</label>
+        <input id="fullName" type="text" maxlength="100"
+          placeholder="Nama lengkap" required>
+      </div>
+
+      <div class="field">
+        <label for="username">USERNAME</label>
+        <input id="username" type="text" minlength="3" maxlength="30"
+          pattern="[A-Za-z0-9_]+" placeholder="username" required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="registerEmail">EMAIL</label>
+      <input id="registerEmail" type="email"
+        placeholder="Email pribadi" required>
+    </div>
+
+    <div class="field">
+      <label for="whatsapp">NOMOR WHATSAPP</label>
+      <input id="whatsapp" type="tel" maxlength="20"
+        placeholder="08xxxxxxxxxx" required>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="angkatan">TAHUN ANGKATAN</label>
+        <input id="angkatan" type="number" min="2000" max="2100"
+          placeholder="Contoh: 2026" required>
+      </div>
+
+      <div class="field">
+        <label for="kelas">KELAS</label>
+        <input id="kelas" type="text" maxlength="30"
+          placeholder="Contoh: XI IPA 1" required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="gender">JENIS KELAMIN</label>
+      <select id="gender" required>
+        <option value="">Pilih jenis kelamin</option>
+        <option value="Laki-laki">Laki-laki</option>
+        <option value="Perempuan">Perempuan</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="registerPassword">PASSWORD</label>
+      <input id="registerPassword" type="password" minlength="8"
+        placeholder="Minimal 8 karakter" required autocomplete="new-password">
+    </div>
+
+    <div class="field">
+      <label for="confirmPassword">KONFIRMASI PASSWORD</label>
+      <input id="confirmPassword" type="password" minlength="8"
+        placeholder="Ulangi password" required autocomplete="new-password">
+    </div>
+
+    <button class="primary-btn" type="submit" id="registerButton">
+      KIRIM PENDAFTARAN
+    </button>
+
+    <div class="switch-text">
+      Sudah memiliki akun?
+      <button type="button" id="showLogin">Kembali ke login</button>
+    </div>
+  </form>
+
+  <div class="form-footer">
+    © 2026 PASKIBRA RAJAWALI · ALL RIGHTS RESERVED
+  </div>
+
 </div>
-
+</section>
 </main>
 
-<footer>
-  <div class="footer-logo">PASKIBRA RAJAWALI</div>
-  <p>DISIPLIN • TANGGUH • BERINTEGRITAS</p>
-  <div class="footer-line"></div>
-  <p>&copy; 2026 Paskibra Rajawali. All Rights Reserved.</p>
-</footer>
-
 <script>
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-      observer.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.12 });
+const SUPABASE_URL = 'https://cprnvnwyauwehaukongn.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_qdK7b-fjY5DTMEWtk9AJEg_f8cCsXVI';
 
-document.querySelectorAll('.reveal').forEach(el => {
-  observer.observe(el);
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const notice = document.getElementById('notice');
+
+function showNotice(message,type='') {
+  notice.textContent = message;
+  notice.className = 'notice show ' + type;
+}
+
+function clearNotice() {
+  notice.textContent = '';
+  notice.className = 'notice';
+}
+
+function showLogin() {
+  clearNotice();
+  loginForm.classList.remove('hidden');
+  registerForm.classList.add('hidden');
+}
+
+function showRegister() {
+  clearNotice();
+  loginForm.classList.add('hidden');
+  registerForm.classList.remove('hidden');
+}
+
+document.getElementById('showRegister')
+  .addEventListener('click',showRegister);
+
+document.getElementById('showLogin')
+  .addEventListener('click',showLogin);
+
+/* LOGIN */
+
+loginForm.addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  clearNotice();
+
+  const button=document.getElementById('loginButton');
+  button.disabled=true;
+  button.textContent='MEMERIKSA AKUN...';
+
+  try {
+    const email=document.getElementById('loginEmail').value.trim();
+    const password=document.getElementById('loginPassword').value;
+
+    const {data,error}=await supabaseClient.auth.signInWithPassword({
+      email,password
+    });
+
+    if(error) throw error;
+
+    const {data:profile,error:profileError}=await supabaseClient
+      .from('profiles')
+      .select('full_name,role,status')
+      .eq('id',data.user.id)
+      .single();
+
+    if(profileError) {
+      await supabaseClient.auth.signOut();
+      throw new Error('Profil anggota belum tersedia. Hubungi Pelatih.');
+    }
+
+    if(profile.status!=='approved') {
+      await supabaseClient.auth.signOut();
+      showNotice(
+        'Pendaftaran kamu masih menunggu persetujuan Pelatih.',
+        'error'
+      );
+      return;
+    }
+
+    showNotice(
+      'Login berhasil. Dashboard anggota akan kita aktifkan pada tahap berikutnya.',
+      'success'
+    );
+
+  } catch(error) {
+    showNotice(error.message||'Login gagal. Periksa email dan password.','error');
+  } finally {
+    button.disabled=false;
+    button.textContent='MASUK KE PORTAL';
+  }
+});
+
+/* REGISTER */
+
+registerForm.addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  clearNotice();
+
+  const button=document.getElementById('registerButton');
+  button.disabled=true;
+  button.textContent='MENGIRIM PENDAFTARAN...';
+
+  try {
+    const fullName=document.getElementById('fullName').value.trim();
+    const username=document.getElementById('username').value.trim();
+    const email=document.getElementById('registerEmail').value.trim();
+    const whatsapp=document.getElementById('whatsapp').value.trim();
+    const angkatan=document.getElementById('angkatan').value;
+    const kelas=document.getElementById('kelas').value.trim();
+    const jenisKelamin=document.getElementById('gender').value;
+    const password=document.getElementById('registerPassword').value;
+    const confirmPassword=document.getElementById('confirmPassword').value;
+
+    if(password!==confirmPassword) {
+      throw new Error('Konfirmasi password tidak sama.');
+    }
+
+    if(!/^[A-Za-z0-9_]{3,30}$/.test(username)) {
+      throw new Error('Username harus 3–30 karakter dan hanya boleh berisi huruf, angka, atau garis bawah.');
+    }
+
+    const year=Number(angkatan);
+    if(!Number.isInteger(year)||year<2000||year>2100) {
+      throw new Error('Tahun angkatan tidak valid.');
+    }
+
+    const {data,error}=await supabaseClient.auth.signUp({
+      email,
+      password,
+      options:{
+        emailRedirectTo:window.location.origin+window.location.pathname,
+        data:{
+          full_name:fullName,
+          username:username,
+          whatsapp:whatsapp,
+          angkatan:String(year),
+          kelas:kelas,
+          jenis_kelamin:jenisKelamin
+        }
+      }
+    });
+
+    if(error) throw error;
+
+    if(data.session) {
+      await supabaseClient.auth.signOut();
+    }
+
+    registerForm.reset();
+
+    showNotice(
+      'Pendaftaran berhasil dikirim. Periksa email untuk verifikasi. Setelah itu, tunggu persetujuan Pelatih sebelum login.',
+      'success'
+    );
+
+  } catch(error) {
+    showNotice(error.message||'Pendaftaran gagal. Periksa data dan coba lagi.','error');
+  } finally {
+    button.disabled=false;
+    button.textContent='KIRIM PENDAFTARAN';
+  }
 });
 </script>
-
 </body>
 </html>
