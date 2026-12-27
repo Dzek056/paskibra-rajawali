@@ -1688,12 +1688,13 @@ function renderMemberDirectory() {
 
   $('memberList').innerHTML = filtered.length ? `
     <div class="table-wrap"><table>
-      <thead><tr><th>Nama</th><th>Angkatan</th><th>NIA</th><th>Jabatan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>Nama</th><th>Angkatan</th><th>NIA</th><th>Jabatan organisasi</th><th>Hak akses</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>${filtered.map(m => `
         <tr>
           <td>${escapeHTML(m.full_name || '-')}<br><span class="muted">${escapeHTML(m.username || '')}</span></td>
           <td>${escapeHTML(m.angkatan || '-')}</td>
           <td>${escapeHTML(m.nia || '-')}</td>
+          <td>${escapeHTML(m.organization_position_title || (m.status === 'approved' ? 'Anggota' : '-'))}</td>
           <td>${escapeHTML(roleLabel(m.role))}</td>
           <td>${statusBadge(m.status)}</td>
           <td>${isCoach() && m.id !== currentUser.id ? `
@@ -1715,7 +1716,7 @@ function renderMemberDirectory() {
                   <option value="pembina" ${m.role==='pembina'?'selected':''}>Pembina</option>
                   <option value="pelatih" ${m.role==='pelatih'?'selected':''}>Pelatih</option>
                 </select>
-                <button class="btn" onclick="changeMemberRole('${m.id}')">Ubah jabatan</button>
+                <button class="btn" onclick="changeMemberRole('${m.id}')">Ubah hak akses</button>
                 <button class="btn btn-danger" onclick="setMemberActive('${m.id}','inactive')">Nonaktifkan</button>
               `:''}
               ${m.status === 'inactive' ? `
@@ -1735,7 +1736,7 @@ async function loadMembers() {
   $('memberList').innerHTML = '<div class="empty">Memuat data anggota...</div>';
   const {data,error} = await supabaseClient
     .from('profiles')
-    .select('id,full_name,username,angkatan,kelas,nia,role,status,created_at')
+    .select('id,full_name,username,angkatan,kelas,nia,role,status,organization_position_title,created_at')
     .order('created_at',{ascending:false});
   if (error) {
     $('memberList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
