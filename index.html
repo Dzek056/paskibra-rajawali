@@ -673,7 +673,7 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
     <!-- MATERI DAN GALERI -->
     <section id="page-materials" class="page-section">
       <div class="section-head">
-        <h2>Materi & Galeri</h2>
+        <h2>Materi</h2>
         <button id="addMediaBtn" class="btn hidden">+ Tambah Konten</button>
       </div>
       <div id="mediaFormCard" class="card hidden" style="margin-bottom:18px">
@@ -697,10 +697,6 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
         <div class="card">
           <h3>Materi</h3>
           <div id="materialsList"></div>
-        </div>
-        <div class="card">
-          <h3>Galeri</h3>
-          <div id="galleryList"></div>
         </div>
       </div>
     </section>
@@ -979,7 +975,6 @@ async function loadHome() {
   await loadSchedules();
   await loadAnnouncements();
   await loadMaterials();
-  await loadGallery();
   const [g,a]=await Promise.all([supabaseClient.from('gallery').select('title,image_url').order('created_at',{ascending:false}).limit(4),supabaseClient.from('announcements').select('title,content,created_at').order('created_at',{ascending:false}).limit(3)]);
   $('homeGallery').innerHTML=g.data?.length?g.data.map(x=>'<div class="list-item"><img src="'+escapeHTML(x.image_url)+'" style="width:100%;max-height:170px;object-fit:cover;border-radius:8px"><strong>'+escapeHTML(x.title||'Kegiatan')+'</strong></div>').join(''):'<div class="empty">Belum ada foto kegiatan.</div>';
   $('homeAnnouncements').innerHTML=a.data?.length?a.data.map(x=>'<div class="list-item"><strong>'+escapeHTML(x.title)+'</strong><p>'+escapeHTML(x.content)+'</p></div>').join(''):'<div class="empty">Belum ada pengumuman.</div>';
@@ -1020,7 +1015,6 @@ function showPage(page) {
   if (page === 'announcements') loadAnnouncements();
   if (page === 'materials') {
     loadMaterials();
-    loadGallery();
   }
   if (page === 'members') loadMembers();
   if (page === 'organization') loadOrganization();
@@ -1426,7 +1420,6 @@ $('mediaForm').addEventListener('submit',async event => {
   $('mediaForm').reset();
   $('mediaFormCard').classList.add('hidden');
   await loadMaterials();
-  await loadGallery();
   alert('Konten berhasil diunggah.');
 });
 
