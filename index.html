@@ -671,14 +671,27 @@ async function openDashboard(user) {
   page.classList.add('hidden');
   dashboard.classList.remove('hidden');
 
-  document.getElementById('dashboardName').textContent =
-    profile.full_name || 'Anggota Rajawali';
+ document.getElementById('summaryRole').textContent =
+  profile.role || 'anggota';
 
-  document.getElementById('dashboardRole').textContent =
-    (profile.role || 'anggota').toUpperCase();
+// Mengisi data Profil Saya
+document.getElementById('profileName').value =
+  profile.full_name || '';
 
-  document.getElementById('summaryRole').textContent =
-    profile.role || 'anggota';
+document.getElementById('profileNia').value =
+  profile.nia || 'Belum memiliki NIA';
+
+document.getElementById('profileAngkatan').value =
+  profile.angkatan || '';
+
+document.getElementById('profileKelas').value =
+  profile.kelas || '';
+
+document.getElementById('profileRole').value =
+  profile.role || 'anggota';
+
+document.getElementById('profileWhatsapp').value =
+  profile.whatsapp || '';
 }
 
 // LOGIN
