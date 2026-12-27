@@ -518,7 +518,7 @@ button {
     <div class="sidebar-label">MENU UTAMA</div>
 
     <nav class="dashboard-menu">
-      <div class="menu-item active">Beranda</div>
+      <div class="menu-item active" id="homeMenu">Beranda</div>
 <div class="menu-item" id="profileMenu">Profil Saya</div>
       <div class="menu-item">Kartu Anggota</div>
       <div class="menu-item">Absensi</div>
@@ -531,6 +531,7 @@ button {
   </aside>
 
   <section class="dashboard-content">
+    <div id="homePage">
     <div class="dashboard-header">
       <div>
         <div class="eyebrow">PORTAL ANGGOTA</div>
@@ -557,6 +558,7 @@ button {
         <strong id="summaryRole">Anggota</strong>
       </div>
     </div>
+      </div>
         <!-- HALAMAN PROFIL SAYA -->
     <div id="profilePage" class="hidden">
       <h2 class="section-title">Profil Saya</h2>
@@ -804,6 +806,27 @@ async function checkExistingSession() {
 }
 
 checkExistingSession();
+  // NAVIGASI BERANDA DAN PROFIL
+const homeMenu = document.getElementById('homeMenu');
+const profileMenu = document.getElementById('profileMenu');
+const homePage = document.getElementById('homePage');
+const profilePage = document.getElementById('profilePage');
+
+profileMenu.addEventListener('click', function() {
+  homePage.classList.add('hidden');
+  profilePage.classList.remove('hidden');
+
+  homeMenu.classList.remove('active');
+  profileMenu.classList.add('active');
+});
+
+homeMenu.addEventListener('click', function() {
+  profilePage.classList.add('hidden');
+  homePage.classList.remove('hidden');
+
+  profileMenu.classList.remove('active');
+  homeMenu.classList.add('active');
+});
 </script>
 
 </body>
