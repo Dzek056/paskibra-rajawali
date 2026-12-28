@@ -1451,7 +1451,7 @@ function enableHomeBannerSwipe(){
   if(Math.abs(dx)<45 || Math.abs(dx)<Math.abs(dy)*1.25)return;
   showHomeBanner(homeBannerIndex+(dx<0?1:-1));
   if(homeBannerTimer)clearInterval(homeBannerTimer);
-  homeBannerTimer=null;
+  homeBannerTimer=setInterval(()=>showHomeBanner(homeBannerIndex+1),5000);
  });
  banner.addEventListener('pointercancel',()=>{startX=null;startY=null;});
 }
