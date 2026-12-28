@@ -2209,33 +2209,6 @@ $('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$
 $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
 let memberDirectoryCache = [];
 
-const STANDARD_POSITIONS = ['Ketua','Wakil','Sekretaris','Bendahara','Urlat','Urdik','Urjas','Komdis','PDD','Pelatih','Anggota'];
-const POSITION_LABELS = {
-  Urlat: 'Urusan Latihan/Lapangan',
-  Urdi: 'Urusan Pendidikan',
-  Urdik: 'Urusan Pendidikan',
-  Urjas: 'Urusan Jasmani',
-  Komdis: 'Komisi Disiplin',
-  PDD: 'Pubdekdok (Publikasi, Dekorasi, dan Dokumentasi)'
-};
-function displayPositionTitle(position) {
-  const value = String(position || 'Anggota').trim();
-  return POSITION_LABELS[value] || value;
-}
-function memberPositionOptions(selected='Anggota') {
-  const known = STANDARD_POSITIONS.includes(selected);
-  return STANDARD_POSITIONS.map(name => '<option value="'+escapeHTML(name)+'" '+(selected===name?'selected':'')+'>'+escapeHTML(displayPositionTitle(name))+'</option>').join('') + '<option value="__other__" '+(!known?'selected':'')+'>Lainnya</option>';
-}
-function positionBaseAndDetail(value='Anggota') {
-  const raw = String(value || 'Anggota').trim();
-  const base = ['Bendahara','Sekretaris'].find(name => raw === name || raw.startsWith(name+' '));
-  return base ? {base, detail:raw.slice(base.length).trim()} : {base:STANDARD_POSITIONS.includes(raw)?raw:'__other__', detail:STANDARD_POSITIONS.includes(raw)?'':raw};
-}
-function positionWithDetail(base, detail, custom) {
-  if (base === '__other__') return String(custom || '').trim();
-  if (['Bendahara','Sekretaris'].includes(base) && String(detail || '').trim()) return base+' '+String(detail).trim();
-  return base;
-}
 function renderMemberDirectory() {
   const query = ($('memberSearch')?.value || '').trim().toLowerCase();
   const status = $('memberStatusFilter')?.value || 'all';
@@ -2332,23 +2305,6 @@ async function setMemberActive(id,nextStatus) {
 }
 window.setMemberActive = setMemberActive;
 
-function toggleOtherPosition(id) {
-  const choice = $('position-choice-'+id)?.value;
-  $('position-other-'+id)?.classList.toggle('hidden', choice !== '__other__');
-  $('position-detail-'+id)?.classList.toggle('hidden', !['Bendahara','Sekretaris'].includes(choice));
-  if (choice !== '__other__') $('position-other-'+id).value = '';
-  if (!['Bendahara','Sekretaris'].includes(choice)) $('position-detail-'+id).value = '';
-}
-function toggleOtherPositionEdit(id) {
-  const choice = $('position-edit-'+id)?.value;
-  $('position-edit-other-'+id)?.classList.toggle('hidden', choice !== '__other__');
-  $('position-edit-detail-'+id)?.classList.toggle('hidden', !['Bendahara','Sekretaris'].includes(choice));
-  if (choice !== '__other__') $('position-edit-other-'+id).value = '';
-  if (!['Bendahara','Sekretaris'].includes(choice)) $('position-edit-detail-'+id).value = '';
-}
-window.toggleOtherPosition = toggleOtherPosition;
-window.toggleOtherPositionEdit = toggleOtherPositionEdit;
-
 async function reviewMember(id,decision,role) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat melakukan persetujuan.');
   const label = decision === 'approved' ? 'menyetujui' : 'menolak';
@@ -2375,7 +2331,7 @@ async function changeMemberRole(id) {
   });
 
   if (error) return alert(error.message);
-  alert('Jabatan berhasil diperbarui.');
+  alert('Hak akses akun berhasil diperbarui.');
   loadMembers();
 }
 
