@@ -197,7 +197,9 @@ select option{background:#181818}
 .user-chip img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#333;border:1px solid var(--gold)}
 .user-chip span{display:block}
 .user-chip strong{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-chip small{display:block;color:#999;font-size:10px;margin-top:2px}
+.user-chip small{display:block;color:#999;font-size:10px;line-height:1.35;margin-top:2px;max-width:160px;white-space:normal}
+.user-chip span{min-width:0}
+@media(max-width:650px){.user-chip small{max-width:105px;font-size:9px}}
 .user-chip:hover{border-color:var(--gold);background:#282828}
 .sidebar-backdrop{display:none}
 @media(max-width:650px){
@@ -814,7 +816,7 @@ a{color:#e6b7a8}
       </div>
       <button class="user-chip" id="topProfileBtn" type="button" aria-label="Buka profil saya">
         <img id="topProfileAvatar" src="logo.png" alt="">
-        <span><strong id="topUser">Profil Saya</strong><small>Lihat profil</small></span>
+        <span><strong id="topUser">Profil Saya</strong><small id="topUserMeta">Profil anggota</small></span>
       </button>
     </header>
 
@@ -1156,24 +1158,31 @@ function toggleRegisterOtherClass() {
 }
 window.toggleRegisterOtherClass = toggleRegisterOtherClass;
 
+function currentRole() {
+  return String(currentProfile?.role || '').trim().toLowerCase();
+}
+function displayPositionTitle(value) {
+  return String(value || 'Anggota').trim() || 'Anggota';
+}
 function roleLabel(role) {
+  const normalized = String(role || '').trim().toLowerCase();
   return ({
     pelatih:'Pelatih',
     pembina:'Pembina',
     ketua:'Ketua',
     wakil_ketua:'Wakil Ketua',
     anggota:'Anggota'
-  })[role] || role || 'Anggota';
+  })[normalized] || normalized || 'Anggota';
 }
 
 function isCoach() {
-  return currentProfile?.role === 'pelatih';
+  return currentRole() === 'pelatih';
 }
 function isScheduleManager() {
-  return ['pelatih','pembina'].includes(currentProfile?.role);
+  return ['pelatih','pembina'].includes(currentRole());
 }
 function isContentManager() {
-  return ['pelatih','pembina','ketua','wakil_ketua'].includes(currentProfile?.role);
+  return ['pelatih','pembina','ketua','wakil_ketua'].includes(currentRole());
 }
 
 function showMessage(id,text,type='') {
@@ -1389,6 +1398,11 @@ function renderProfile() {
   $('profileName').textContent = p.full_name || '-';
   $('profileRole').textContent = displayPositionTitle(p.organization_position_title);
   $('topUser').textContent = p.full_name || 'Profil Saya';
+  $('topUserMeta').textContent = [
+    displayPositionTitle(p.organization_position_title),
+    p.angkatan ? 'Angkatan ' + p.angkatan : '',
+    p.whatsapp ? 'WA ' + p.whatsapp : ''
+  ].filter(Boolean).join(' · ') || 'Profil anggota';
   $('topProfileAvatar').src = p.avatar_url || 'logo.png';
   $('topProfileAvatar').onerror = () => { $('topProfileAvatar').src = 'logo.png'; };
   $('profileFullName').value = p.full_name || '';
@@ -1461,12 +1475,9 @@ $('profileForm').addEventListener('submit', async event => {
 });
 
 function setupRoleMenus() {
-  $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(currentProfile?.role));
+  const role = currentRole();
+  $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(role));
   $('orgAdminNav')?.classList.toggle('hidden', !canManageOrganization());
-  $('staffNav').classList.toggle(
-    'hidden',
-    !['pelatih','pembina'].includes(currentProfile.role)
-  );
 
   $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
   $('addAnnouncementBtn').classList.toggle('hidden',!isContentManager());
@@ -1545,8 +1556,8 @@ const pageNames = {
 
 function showPage(page) {
   if (page === 'orgAdmin' && !canManageOrganization()) return;
-  if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentProfile?.role)) return;
-  if (page === 'members' && !['pelatih','pembina'].includes(currentProfile?.role)) {
+  if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentRole())) return;
+  if (page === 'members' && !['pelatih','pembina'].includes(currentRole())) {
     return;
   }
 
@@ -2132,7 +2143,7 @@ async function deleteGallery(id) {
 
 
 let orgPeriodsCache=[],orgPositionsCache=[],orgMembersCache=[];
-function canManageOrganization(){return ['pelatih','ketua','wakil_ketua'].includes(currentProfile?.role);}
+function canManageOrganization(){return ['pelatih','ketua','wakil_ketua'].includes(currentRole());}
 function showOrgAdminMessage(message,type='error'){const el=$('orgAdminMessage');el.textContent=message;el.className='message '+type;}
 async function loadOrganization(){
  const {data,error}=await supabaseClient.rpc('get_organization_roster_v2');
