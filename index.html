@@ -814,6 +814,7 @@ a{color:#e6b7a8}
       <button class="nav-btn" data-page="attendanceReport"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h8M8 18h5"/></svg></span>Rekap Absensi</button>
       <button class="nav-btn" data-page="members"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/></svg></span>Data Anggota</button>
       <button class="nav-btn" data-page="ktaVerify"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg></span>Verifikasi KTA</button>
+      <button class="nav-btn" data-page="galleryAdmin">Kelola Foto Kegiatan</button>
     </div>
     <hr>
     <button id="logoutBtn" class="nav-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span>Keluar</button>
@@ -1104,6 +1105,25 @@ a{color:#e6b7a8}
           <h3>Materi</h3>
           <div id="materialsList"></div>
         </div>
+      </div>
+    </section>
+
+    <section id="page-galleryAdmin" class="page-section">
+      <div class="section-head"><h2>Kelola Foto Kegiatan</h2></div>
+      <div class="card" style="margin-bottom:18px">
+        <h3>Unggah Foto Kegiatan</h3>
+        <p class="muted small">Pilih hingga 10 foto sekaligus. Setiap foto maksimal 15 MB. Foto yang berhasil diunggah akan tampil di Beranda.</p>
+        <form id="galleryUploadForm">
+          <div class="form-group"><label for="galleryUploadTitle">Judul kegiatan</label><input id="galleryUploadTitle" maxlength="120" required placeholder="Contoh: Latihan rutin"></div>
+          <div class="form-group"><label for="galleryUploadDescription">Keterangan (opsional)</label><textarea id="galleryUploadDescription" maxlength="1000" placeholder="Tulis keterangan kegiatan..."></textarea></div>
+          <div class="form-group"><label for="galleryUploadFiles">Pilih foto (maksimal 10 foto)</label><input id="galleryUploadFiles" type="file" accept="image/*" multiple required></div>
+          <div id="galleryUploadStatus" class="message hidden" aria-live="polite"></div>
+          <button class="btn" id="galleryUploadSubmit" type="submit">Unggah Foto</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Foto yang sudah diunggah</h3>
+        <div id="galleryList"></div>
       </div>
     </section>
 
@@ -1650,10 +1670,12 @@ const pageNames = {
   organization:'Bagan Organisasi', orgAdmin:'Pengisian Struktur', notifications:'Notifikasi', archives:'Arsip Organisasi',
   statistics:'Statistik Anggota', attendanceReport:'Rekap Absensi',
   members:'Data Anggota',
-  ktaVerify:'Verifikasi KTA'
+  ktaVerify:'Verifikasi KTA',
+  galleryAdmin:'Kelola Foto Kegiatan'
 };
 
 function showPage(page) {
+  if (page === 'galleryAdmin' && !['pelatih','pembina'].includes(currentRole())) return;
   if (page === 'orgAdmin' && !canManageOrganization()) return;
   if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentRole())) return;
   if (page === 'members' && !['pelatih','pembina'].includes(currentRole())) {
@@ -1675,6 +1697,7 @@ function showPage(page) {
   if (page === 'materials') {
     loadMaterials();
   }
+  if (page === 'galleryAdmin') loadGallery();
   if (page === 'members') loadMembers();
   if (page === 'organization') loadOrganization();
   if (page === 'orgAdmin') loadOrgAdminData();
@@ -2168,6 +2191,60 @@ async function loadGallery() {
     </div>
   `).join('') : '<div class="empty">Belum ada foto galeri.</div>';
 }
+
+$('galleryUploadForm').addEventListener('submit',async event => {
+  event.preventDefault();
+  if (!['pelatih','pembina'].includes(currentRole())) return alert('Akses ditolak.');
+
+  const files = Array.from($('galleryUploadFiles').files || []);
+  if (!files.length) return alert('Pilih minimal satu foto.');
+  if (files.length > 10) return alert('Maksimal 10 foto dalam satu kali unggah.');
+  const invalid = files.find(file => !file.type.startsWith('image/') || file.size > 15*1024*1024);
+  if (invalid) return alert('Pastikan semua file berupa foto dan setiap foto maksimal 15 MB.');
+
+  const button = $('galleryUploadSubmit');
+  const status = $('galleryUploadStatus');
+  const title = $('galleryUploadTitle').value.trim();
+  const description = $('galleryUploadDescription').value.trim();
+  button.disabled = true;
+  status.classList.remove('hidden','error','success');
+  let uploaded = 0;
+  const failures = [];
+
+  try {
+    for (const file of files) {
+      status.textContent = `Mengunggah ${uploaded+1} dari ${files.length}: ${file.name}`;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+      const path = `content/${currentUser.id}/gallery-${Date.now()}-${uploaded}-${safeName}`;
+      const {error:uploadError} = await supabaseClient.storage.from('portal-media').upload(path,file);
+      if (uploadError) {
+        failures.push(`${file.name}: ${uploadError.message}`);
+        continue;
+      }
+      const {data:urlData} = supabaseClient.storage.from('portal-media').getPublicUrl(path);
+      const {error:insertError} = await supabaseClient.from('gallery').insert({
+        title, description, image_url:urlData.publicUrl, created_by:currentUser.id
+      });
+      if (insertError) failures.push(`${file.name}: ${insertError.message}`);
+      else uploaded++;
+    }
+  } catch (error) {
+    failures.push(error?.message || 'Terjadi kesalahan saat mengunggah.');
+  } finally {
+    button.disabled = false;
+  }
+
+  await loadGallery();
+  if (uploaded) {
+    $('galleryUploadFiles').value = '';
+    if (!failures.length) $('galleryUploadForm').reset();
+  }
+  status.classList.remove('hidden');
+  status.classList.add(failures.length ? 'error' : 'success');
+  status.textContent = failures.length
+    ? `${uploaded} foto berhasil diunggah. ${failures.length} gagal: ${failures.join(' | ')}`
+    : `${uploaded} foto berhasil diunggah dan ditampilkan di Beranda.`;
+});
 
 $('mediaForm').addEventListener('submit',async event => {
   event.preventDefault();
