@@ -1335,7 +1335,7 @@ $('registerForm').addEventListener('submit', async event => {
 async function openDashboard(user) {
   const {data:profile,error} = await supabaseClient
     .from('profiles')
-    .select('id,full_name,whatsapp,birth_date,angkatan,kelas,jenis_kelamin,nia,role,status,avatar_url')
+    .select('id,full_name,whatsapp,birth_date,angkatan,kelas,jenis_kelamin,nia,role,status,avatar_url,organization_position_title')
     .eq('id',user.id)
     .single();
 
@@ -1371,11 +1371,11 @@ async function openDashboard(user) {
 function renderProfile() {
   const p = currentProfile;
   $('dashboardName').textContent = p.full_name || 'Anggota Rajawali';
-  $('summaryRole').textContent = roleLabel(p.role);
+  $('summaryRole').textContent = p.organization_position_title || 'Anggota';
   $('summaryNia').textContent = p.nia || 'Belum ada';
   $('summaryStatus').textContent = 'Disetujui';
   $('profileName').textContent = p.full_name || '-';
-  $('profileRole').textContent = roleLabel(p.role);
+  $('profileRole').textContent = p.organization_position_title || 'Anggota';
   $('topUser').textContent = p.full_name || 'Profil Saya';
   $('topProfileAvatar').src = p.avatar_url || 'logo.png';
   $('profileFullName').value = p.full_name || '';
@@ -1384,7 +1384,7 @@ function renderProfile() {
   $('profileAngkatan').value = p.angkatan || '';
   $('profileKelas').value = p.kelas || '';
   $('profileGender').value = p.jenis_kelamin || '';
-  $('profileRoleField').value = roleLabel(p.role);
+  $('profileRoleField').value = p.organization_position_title || 'Anggota';
   $('profileWhatsapp').value = p.whatsapp || '';
 
   const avatar = p.avatar_url || '';
@@ -1394,7 +1394,7 @@ function renderProfile() {
   $('ktaName').textContent = p.full_name || '-';
   $('ktaNia').textContent = p.nia || 'Belum tersedia';
   $('ktaAngkatan').textContent = p.angkatan || '-';
-  $('ktaRole').textContent = roleLabel(p.role);
+  $('ktaRole').textContent = p.organization_position_title || 'Anggota';
 
   $('qrCode').innerHTML = '';
   if (p.nia && window.QRCode) {
@@ -2213,7 +2213,7 @@ function renderMemberDirectory() {
           <td>${escapeHTML(m.organization_position_title || (m.status === 'approved' ? 'Anggota' : '-'))}</td>
           <td>${escapeHTML(roleLabel(m.role))}</td>
           <td>${statusBadge(m.status)}</td>
-          <td>${isCoach() && m.id !== currentUser.id ? `
+          <td>${isCoach() && true ? `
             <div class="actions">
               ${m.status === 'pending' ? `
                 <select id="position-choice-${m.id}" onchange="toggleOtherPosition('${m.id}')" style="min-width:145px">
@@ -2340,9 +2340,9 @@ async function reviewMember(id,decision,role) {
 }
 
 async function changeMemberRole(id) {
-  if (!isCoach()) return alert('Hanya Pelatih yang dapat mengubah jabatan.');
+  if (!isCoach()) return alert('Hanya Pelatih yang dapat mengubah hak akses akun.');
   const role = $('role-'+id)?.value;
-  if (!role || !confirm('Ubah jabatan anggota ini?')) return;
+  if (!role || !confirm('Ubah hak akses akun ini? Jabatan organisasi tidak akan berubah.')) return;
 
   const {error} = await supabaseClient.rpc('review_member',{
     target_user_id:id,
