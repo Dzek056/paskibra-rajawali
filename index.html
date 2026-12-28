@@ -2101,6 +2101,7 @@ async function loadOrganization(){
 }
 async function loadOrgAdminData(){
  if(!canManageOrganization())return;
+ $('orgAdminPanel').classList.remove('hidden');
  const [p,q,m]=await Promise.all([
   supabaseClient.from('organization_periods').select('*').order('start_date',{ascending:false}),
   supabaseClient.from('organization_positions').select('*').order('sort_order'),
