@@ -806,7 +806,7 @@ a{color:#e6b7a8}
     <button class="nav-btn" data-page="materials"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h6"/></svg></span>Materi</button>
     <button class="nav-btn" data-page="organization">♙ &nbsp; Struktur Organisasi</button>
     <button id="orgAdminNav" class="nav-btn hidden" data-page="orgAdmin">⚙ &nbsp; Pengisian Struktur</button>
-    <button class="nav-btn" data-page="notifications">♢ &nbsp; Notifikasi</button>
+    <button class="nav-btn" data-page="notifications">♢ &nbsp; Notifikasi <span id="notificationBadge" class="badge" style="display:none;margin-left:6px">0</span></button>
     <button class="nav-btn" data-page="archives"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2H21v10H3z"/><path d="M3 7.5V5h7l2 2h3"/></svg></span>Arsip Organisasi</button>
     <div id="staffNav" class="hidden">
       <div class="nav-label">PENGELOLAAN</div>
@@ -1486,6 +1486,7 @@ async function openDashboard(user) {
   setupRoleMenus();
   showPage('home');
   await loadHome();
+  await loadNotifications();
 }
 
 function renderProfile() {
@@ -2378,6 +2379,9 @@ async function loadNotifications(){
  $('notificationAdminCard').classList.toggle('hidden',!canManageOrganization());
  const {data,error}=await supabaseClient.rpc('get_my_notifications');
  if(error){$('notificationList').textContent=error.message;return;}
+ const unreadCount=(data||[]).filter(n=>!n.is_read).length;
+ const badge=$('notificationBadge');
+ if(badge){badge.textContent=unreadCount>99?'99+':String(unreadCount);badge.style.display=unreadCount?'inline-flex':'none';}
  $('notificationList').innerHTML=data?.length?data.map(n=>'<div class="list-item"><div class="row between"><h3>'+escapeHTML(n.title)+'</h3><span class="badge">'+(n.is_read?'Dibaca':'Baru')+'</span></div><p>'+escapeHTML(n.message)+'</p><div class="meta">'+escapeHTML(formatDate(n.created_at))+'</div>'+(n.is_read?'':'<button class="btn btn-secondary notification-read-btn" data-id="'+escapeHTML(n.id)+'">Tandai dibaca</button>')+'</div>').join(''):'<div class="empty">Belum ada notifikasi.</div>';
  document.querySelectorAll('.notification-read-btn').forEach(btn=>btn.addEventListener('click',()=>markNotificationRead(btn.dataset.id)));
 }
