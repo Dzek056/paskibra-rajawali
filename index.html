@@ -886,8 +886,8 @@ a{color:#e6b7a8}
           <h3>Informasi Anggota</h3>
           <form id="profileForm">
             <div class="form-group">
-              <label>Nama lengkap</label>
-              <input id="profileFullName" class="readonly" readonly>
+              <label for="profileFullName">Nama lengkap (dapat diubah)</label>
+              <input id="profileFullName" maxlength="100" autocomplete="name" required>
             </div>
             <div class="form-group">
               <label>NIA</label>
@@ -916,7 +916,8 @@ a{color:#e6b7a8}
               <label>WhatsApp (dapat diubah)</label>
               <input id="profileWhatsapp">
             </div>
-            <button class="btn" type="submit">Simpan WhatsApp</button>
+            <button class="btn" type="submit" id="saveProfileBtn">Simpan Perubahan Profil</button>
+            <p class="muted small">Nama dan nomor WhatsApp dapat diperbaiki kapan saja. NIA, data keanggotaan, dan jabatan dikelola terpisah.</p>
           </form>
         </div>
       </div>
@@ -1386,6 +1387,7 @@ function renderProfile() {
   $('profileRole').textContent = displayPositionTitle(p.organization_position_title);
   $('topUser').textContent = p.full_name || 'Profil Saya';
   $('topProfileAvatar').src = p.avatar_url || 'logo.png';
+  $('topProfileAvatar').onerror = () => { $('topProfileAvatar').src = 'logo.png'; };
   $('profileFullName').value = p.full_name || '';
   $('profileBirthDate').value = p.birth_date || '-';
   $('profileNia').value = p.nia || '';
@@ -1397,7 +1399,9 @@ function renderProfile() {
 
   const avatar = p.avatar_url || '';
   $('profileAvatar').src = avatar || 'logo.png';
+  $('profileAvatar').onerror = () => { $('profileAvatar').src = 'logo.png'; };
   $('ktaPhoto').src = avatar || 'logo.png';
+  $('ktaPhoto').onerror = () => { $('ktaPhoto').src = 'logo.png'; };
 
   $('ktaName').textContent = p.full_name || '-';
   $('ktaNia').textContent = p.nia || 'Belum tersedia';
@@ -1416,6 +1420,42 @@ function renderProfile() {
     $('qrCode').textContent = 'NIA belum tersedia';
   }
 }
+
+
+$('profileForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser || !currentProfile) return;
+  const fullName = $('profileFullName').value.trim().replace(/\s+/g,' ');
+  const whatsapp = $('profileWhatsapp').value.trim();
+  if (!fullName) return alert('Nama lengkap wajib diisi.');
+  if (fullName.length < 2 || fullName.length > 100) return alert('Nama harus terdiri dari 2 sampai 100 karakter.');
+
+  const button = $('saveProfileBtn');
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = 'Menyimpan...';
+  try {
+    const {data,error} = await supabaseClient
+      .from('profiles')
+      .update({full_name:fullName,whatsapp:whatsapp || null})
+      .eq('id',currentUser.id)
+      .select('id,full_name,whatsapp')
+      .single();
+    if (error) {
+      alert('Profil belum berhasil diperbarui: ' + error.message);
+      return;
+    }
+    currentProfile.full_name = data.full_name;
+    currentProfile.whatsapp = data.whatsapp || '';
+    renderProfile();
+    alert('Nama dan nomor WhatsApp berhasil diperbarui.');
+  } catch (error) {
+    alert('Terjadi kesalahan saat menyimpan profil: ' + (error?.message || error));
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+});
 
 function setupRoleMenus() {
   $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(currentProfile?.role));
@@ -1567,6 +1607,7 @@ function clearAvatarPreview() {
 
 function openAvatarViewer() {
   $('avatarViewerPhoto').src = currentProfile?.avatar_url || 'logo.png';
+  $('avatarViewerPhoto').onerror = () => { $('avatarViewerPhoto').src = 'logo.png'; };
   $('avatarViewer').classList.add('active');
 }
 function closeAvatarViewer() {
