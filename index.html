@@ -2095,11 +2095,11 @@ async function loadOrganization(){
  if(error){$('organizationList').textContent=error.message;return;}
  const rows=data||[];
  $('activePeriodLabel').textContent=rows.find(x=>x.period_name)?.period_name||'Belum ada periode aktif';
- const priority=name=>{const n=String(name||'').toLowerCase();if(n==='ketua')return 0;if(n==='wakil'||n==='wakil ketua')return 1;return 2;};
+ const priority=name=>{const n=String(name||'').toLowerCase();const order=['pembina','pelatih','ketua','wakil','wakil ketua'];const i=order.indexOf(n);return i<0?4:i;};
  const ordered=[...rows].sort((a,b)=>priority(a.position_name)-priority(b.position_name)||Number(a.sort_order??999)-Number(b.sort_order??999)||String(a.position_name||'').localeCompare(String(b.position_name||''),'id'));
  const groups=[];ordered.forEach(x=>{const key=String(x.position_name||'Anggota');let g=groups.find(y=>y.name===key);if(!g){g={name:key,members:[]};groups.push(g);}g.members.push(x);});
  const renderCard=g=>'<div class="org-chart-node"><div class="org-chart-title">'+escapeHTML(g.name)+'</div>'+g.members.map(x=>'<div class="org-chart-person">'+(x.avatar_url?'<img src="'+escapeHTML(x.avatar_url)+'" alt="">':'')+'<span><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><small>'+escapeHTML([x.position_detail,x.angkatan].filter(Boolean).join(' · '))+'</small></span></div>').join('')+'</div>';
- const top=groups.filter(g=>priority(g.name)<2),others=groups.filter(g=>priority(g.name)===2);
+ const top=groups.filter(g=>priority(g.name)<4),others=groups.filter(g=>priority(g.name)>=4);
  $('organizationList').innerHTML=groups.length?'<div class="org-chart"><div class="org-chart-top">'+top.map(renderCard).join('')+'</div>'+(others.length?'<div class="org-chart-connector"></div><div class="org-chart-grid">'+others.map(renderCard).join('')+'</div>':'')+'</div>':'<div class="empty">Belum ada susunan organisasi untuk periode aktif.</div>';
 }
 async function loadOrgAdminData(){
