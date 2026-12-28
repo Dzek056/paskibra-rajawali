@@ -368,6 +368,186 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px}
   .kta-content{gap:10px}
   .kta-photo{width:85px;height:110px}
 }
+
+
+/* =========================================================
+   ROYAL DARK GLASS — PASKIBRA RAJAWALI
+   Lapisan visual tambahan; tidak mengubah struktur/fitur.
+   ========================================================= */
+:root{
+  --bg:#0d1421;
+  --panel:rgba(22,30,45,.76);
+  --panel2:rgba(30,39,56,.78);
+  --red:#8e1830;
+  --red2:#b32643;
+  --white:#f4f2ed;
+  --muted:#aeb6c4;
+  --gold:#c5a568;
+  --border:rgba(197,165,104,.20);
+  --green:#2eaa70;
+  --glass-shadow:0 18px 48px rgba(0,0,0,.24);
+}
+html{background:#0d1421}
+body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 12% 8%,rgba(142,24,48,.16),transparent 38%),
+    radial-gradient(ellipse at 88% 18%,rgba(197,165,104,.09),transparent 34%),
+    radial-gradient(ellipse at 52% 100%,rgba(42,65,94,.22),transparent 48%),
+    repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 1px,transparent 1px,transparent 7px),
+    linear-gradient(145deg,#0d1421 0%,#111827 48%,#0b101a 100%);
+  background-attachment:fixed;
+}
+.auth-page{
+  background:
+    radial-gradient(ellipse at 18% 20%,rgba(142,24,48,.13),transparent 42%),
+    radial-gradient(ellipse at 82% 78%,rgba(197,165,104,.07),transparent 38%);
+}
+.brand-panel{
+  background:
+    linear-gradient(145deg,rgba(13,20,33,.72),rgba(20,25,37,.58)),
+    repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 8px);
+}
+.auth-card,
+.sidebar,
+.card,
+.list-item,
+.user-chip,
+.avatar-viewer-card,
+.kta,
+.message,
+.empty{
+  background-color:rgba(19,27,41,.72);
+  border-color:rgba(197,165,104,.19);
+  box-shadow:var(--glass-shadow);
+}
+.auth-card{
+  background:linear-gradient(145deg,rgba(30,39,56,.82),rgba(15,22,35,.78));
+  border:1px solid rgba(197,165,104,.25);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.sidebar{
+  background:linear-gradient(180deg,rgba(14,22,36,.91),rgba(12,18,29,.86));
+  border-right:1px solid rgba(197,165,104,.20);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.sidebar-brand{border-bottom-color:rgba(197,165,104,.20)}
+.nav-label{color:#929bad}
+.nav-btn{color:#c0c7d2;transition:background .2s ease,color .2s ease,transform .2s ease}
+.nav-btn:hover{background:rgba(197,165,104,.10);color:#fff;transform:translateX(2px)}
+.nav-btn.active{
+  background:linear-gradient(100deg,rgba(142,24,48,.42),rgba(142,24,48,.12));
+  border-left:3px solid var(--gold);
+  color:#fff;
+}
+.main{position:relative}
+.topbar{
+  padding:12px 15px;
+  border:1px solid rgba(197,165,104,.13);
+  border-radius:16px;
+  background:rgba(17,25,39,.46);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.user-chip{
+  background:rgba(34,43,59,.72);
+  border-color:rgba(197,165,104,.22);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  transition:border-color .2s ease,background .2s ease,transform .2s ease;
+}
+.user-chip:hover{background:rgba(47,57,74,.82);transform:translateY(-1px)}
+.welcome{
+  background:
+    linear-gradient(115deg,rgba(24,32,48,.84),rgba(35,27,39,.72)),
+    repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 8px);
+  border:1px solid rgba(197,165,104,.28);
+  box-shadow:0 20px 50px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.045);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.card{
+  background:linear-gradient(145deg,rgba(29,39,56,.78),rgba(17,25,39,.72));
+  border:1px solid rgba(197,165,104,.17);
+  box-shadow:0 14px 36px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  transition:border-color .22s ease,transform .22s ease,box-shadow .22s ease;
+}
+.card:hover{
+  border-color:rgba(197,165,104,.32);
+  box-shadow:0 18px 42px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.list-item{
+  background:rgba(28,37,53,.68);
+  border:1px solid rgba(197,165,104,.14);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.btn{
+  background:linear-gradient(135deg,#9b1d38,#74152b);
+  border:1px solid rgba(226,183,119,.24);
+  box-shadow:0 7px 18px rgba(91,12,32,.22);
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn:hover{
+  background:linear-gradient(135deg,#b32643,#8e1830);
+  box-shadow:0 10px 22px rgba(91,12,32,.28);
+  transform:translateY(-1px);
+}
+.btn-secondary{
+  background:rgba(66,76,94,.58);
+  border:1px solid rgba(197,165,104,.20);
+}
+.btn-secondary:hover{background:rgba(83,94,113,.72)}
+input,select,textarea{
+  background:rgba(10,16,27,.72);
+  border-color:rgba(174,182,196,.22);
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(197,165,104,.12);
+  background:rgba(13,20,33,.9);
+}
+select option{background:#172033;color:#f4f2ed}
+.badge{background:rgba(119,130,148,.20);border:1px solid rgba(255,255,255,.06)}
+.badge.red{background:rgba(142,24,48,.30);color:#ffc0cb}
+.badge.gold{background:rgba(197,165,104,.16);color:#ead7ae}
+.badge.green{background:rgba(23,115,77,.24);color:#a6edc6}
+.message{background:rgba(37,48,66,.76);border:1px solid rgba(197,165,104,.12)}
+.message.error{background:rgba(105,27,44,.48);border-color:rgba(237,90,116,.22)}
+.message.success{background:rgba(23,91,63,.38);border-color:rgba(73,190,132,.20)}
+.empty{background:rgba(19,27,41,.42);border-style:dashed}
+.kta{
+  background:
+    radial-gradient(circle at 90% 10%,rgba(197,165,104,.18),transparent 35%),
+    linear-gradient(135deg,rgba(35,43,58,.96),rgba(12,18,29,.96));
+  box-shadow:0 20px 48px rgba(0,0,0,.28);
+}
+.avatar-viewer{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.avatar-viewer-card{
+  background:linear-gradient(145deg,rgba(34,43,59,.96),rgba(14,21,34,.96));
+  border-color:rgba(197,165,104,.28);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+th{background:rgba(42,52,69,.88);color:#d9c69f}
+td{border-bottom-color:rgba(174,182,196,.14)}
+hr{border-top-color:rgba(197,165,104,.16)}
+a{color:#e6b7a8}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:650px){
+  .topbar{background:rgba(17,25,39,.62)}
+  .sidebar{background:rgba(13,20,33,.97)}
+  .card:hover,.nav-btn:hover,.btn:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
 </style>
 </head>
 
