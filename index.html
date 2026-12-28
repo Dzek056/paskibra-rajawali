@@ -10,7 +10,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
 
 <style>
 :root {
@@ -2374,9 +2374,32 @@ async function verifyNia(inputNia) {
 }
 window.verifyNia = verifyNia;
 let ktaQrScanner = null;
+let qrScannerLibraryPromise = null;
+function loadQrScannerLibrary(){
+  if(window.Html5Qrcode)return Promise.resolve(true);
+  if(qrScannerLibraryPromise)return qrScannerLibraryPromise;
+  qrScannerLibraryPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    script.async=true;
+    script.onload=()=>window.Html5Qrcode?resolve(true):reject(new Error('Library pemindai QR tidak tersedia.'));
+    script.onerror=()=>reject(new Error('Gagal memuat library pemindai QR. Periksa koneksi internet.'));
+    document.head.appendChild(script);
+  }).catch(error=>{qrScannerLibraryPromise=null;throw error;});
+  return qrScannerLibraryPromise;
+}
 $('ktaVerifyForm').addEventListener('submit',async event=>{event.preventDefault();await verifyNia($('ktaVerifyNia').value);});
 $('startKtaScanner').addEventListener('click',async()=>{
-  if (!window.Html5Qrcode) { $('ktaVerifyResult').innerHTML='<div class="message error">Pemindai QR belum termuat. Masukkan NIA secara manual.</div>'; return; }
+  const startButton=$('startKtaScanner');
+  startButton.disabled=true;
+  try{
+    await loadQrScannerLibrary();
+  }catch(error){
+    $('ktaVerifyResult').innerHTML='<div class="message error">'+escapeHTML(error.message)+' NIA tetap bisa dimasukkan manual.</div>';
+    startButton.disabled=false;
+    return;
+  }
+  startButton.disabled=false;
   if (!ktaQrScanner) ktaQrScanner = new Html5Qrcode('ktaQrReader');
   $('ktaQrReader').classList.remove('hidden'); $('startKtaScanner').classList.add('hidden'); $('stopKtaScanner').classList.remove('hidden');
   try {
