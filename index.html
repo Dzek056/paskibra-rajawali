@@ -1371,11 +1371,11 @@ async function openDashboard(user) {
 function renderProfile() {
   const p = currentProfile;
   $('dashboardName').textContent = p.full_name || 'Anggota Rajawali';
-  $('summaryRole').textContent = p.organization_position_title || 'Anggota';
+  $('summaryRole').textContent = displayPositionTitle(p.organization_position_title);
   $('summaryNia').textContent = p.nia || 'Belum ada';
   $('summaryStatus').textContent = 'Disetujui';
   $('profileName').textContent = p.full_name || '-';
-  $('profileRole').textContent = p.organization_position_title || 'Anggota';
+  $('profileRole').textContent = displayPositionTitle(p.organization_position_title);
   $('topUser').textContent = p.full_name || 'Profil Saya';
   $('topProfileAvatar').src = p.avatar_url || 'logo.png';
   $('profileFullName').value = p.full_name || '';
@@ -1384,7 +1384,7 @@ function renderProfile() {
   $('profileAngkatan').value = p.angkatan || '';
   $('profileKelas').value = p.kelas || '';
   $('profileGender').value = p.jenis_kelamin || '';
-  $('profileRoleField').value = p.organization_position_title || 'Anggota';
+  $('profileRoleField').value = displayPositionTitle(p.organization_position_title);
   $('profileWhatsapp').value = p.whatsapp || '';
 
   const avatar = p.avatar_url || '';
@@ -1394,7 +1394,7 @@ function renderProfile() {
   $('ktaName').textContent = p.full_name || '-';
   $('ktaNia').textContent = p.nia || 'Belum tersedia';
   $('ktaAngkatan').textContent = p.angkatan || '-';
-  $('ktaRole').textContent = p.organization_position_title || 'Anggota';
+  $('ktaRole').textContent = displayPositionTitle(p.organization_position_title);
 
   $('qrCode').innerHTML = '';
   if (p.nia && window.QRCode) {
@@ -2191,9 +2191,19 @@ $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isCo
 let memberDirectoryCache = [];
 
 const STANDARD_POSITIONS = ['Ketua','Wakil','Sekretaris','Bendahara','Urlat','Urdik','Urjas','Komdis','PDD','Pelatih','Anggota'];
+const POSITION_LABELS = {
+  Urlat: 'Urusan Latihan/Lapangan',
+  Urdik: 'Urusan Pendidikan',
+  Komdis: 'Komisi Disiplin',
+  PDD: 'Pubdekdok (Publikasi, Dekorasi, dan Dokumentasi)'
+};
+function displayPositionTitle(position) {
+  const value = String(position || 'Anggota').trim();
+  return POSITION_LABELS[value] || value;
+}
 function memberPositionOptions(selected='Anggota') {
   const known = STANDARD_POSITIONS.includes(selected);
-  return STANDARD_POSITIONS.map(name => '<option value="'+escapeHTML(name)+'" '+(selected===name?'selected':'')+'>'+escapeHTML(name)+'</option>').join('') + '<option value="__other__" '+(!known?'selected':'')+'>Lainnya</option>';
+  return STANDARD_POSITIONS.map(name => '<option value="'+escapeHTML(name)+'" '+(selected===name?'selected':'')+'>'+escapeHTML(displayPositionTitle(name))+'</option>').join('') + '<option value="__other__" '+(!known?'selected':'')+'>Lainnya</option>';
 }
 function renderMemberDirectory() {
   const query = ($('memberSearch')?.value || '').trim().toLowerCase();
@@ -2215,7 +2225,7 @@ function renderMemberDirectory() {
           <td>${escapeHTML(m.jenis_kelamin || '-')}</td>
           <td>${escapeHTML(m.angkatan || '-')}</td>
           <td>${escapeHTML(m.nia || '-')}</td>
-          <td>${escapeHTML(m.organization_position_title || (m.status === 'approved' ? 'Anggota' : '-'))}</td>
+          <td>${escapeHTML(m.organization_position_title ? displayPositionTitle(m.organization_position_title) : (m.status === 'approved' ? 'Anggota' : '-'))}</td>
           <td>${escapeHTML(roleLabel(m.role))}</td>
           <td>${statusBadge(m.status)}</td>
           <td>${isCoach() && true ? `
