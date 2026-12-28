@@ -2205,6 +2205,16 @@ function memberPositionOptions(selected='Anggota') {
   const known = STANDARD_POSITIONS.includes(selected);
   return STANDARD_POSITIONS.map(name => '<option value="'+escapeHTML(name)+'" '+(selected===name?'selected':'')+'>'+escapeHTML(displayPositionTitle(name))+'</option>').join('') + '<option value="__other__" '+(!known?'selected':'')+'>Lainnya</option>';
 }
+function positionBaseAndDetail(value='Anggota') {
+  const raw = String(value || 'Anggota').trim();
+  const base = ['Bendahara','Sekretaris'].find(name => raw === name || raw.startsWith(name+' '));
+  return base ? {base, detail:raw.slice(base.length).trim()} : {base:STANDARD_POSITIONS.includes(raw)?raw:'__other__', detail:STANDARD_POSITIONS.includes(raw)?'':raw};
+}
+function positionWithDetail(base, detail, custom) {
+  if (base === '__other__') return String(custom || '').trim();
+  if (['Bendahara','Sekretaris'].includes(base) && String(detail || '').trim()) return base+' '+String(detail).trim();
+  return base;
+}
 function renderMemberDirectory() {
   const query = ($('memberSearch')?.value || '').trim().toLowerCase();
   const status = $('memberStatusFilter')?.value || 'all';
@@ -2232,13 +2242,15 @@ function renderMemberDirectory() {
             <div class="actions">
               ${m.status === 'pending' ? `
                 <select id="position-choice-${m.id}" onchange="toggleOtherPosition('${m.id}')" style="min-width:145px">${memberPositionOptions('Anggota')}</select>
+                <input id="position-detail-${m.id}" class="hidden" type="text" placeholder="Contoh: 1 atau 2" maxlength="30" style="min-width:145px">
                 <input id="position-other-${m.id}" class="hidden" type="text" placeholder="Ketik jabatan" maxlength="80" style="min-width:145px">
                 <button class="btn btn-success" onclick="reviewMember('${m.id}','approved','anggota')">Setujui</button>
                 <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
               `:''}
               ${m.status === 'approved' ? `
-                <select id="position-edit-${m.id}" onchange="toggleOtherPositionEdit('${m.id}')" style="min-width:145px">${memberPositionOptions(m.organization_position_title || 'Anggota')}</select>
-                <input id="position-edit-other-${m.id}" class="${STANDARD_POSITIONS.includes(m.organization_position_title || 'Anggota')?'hidden':''}" type="text" maxlength="80" value="${STANDARD_POSITIONS.includes(m.organization_position_title || 'Anggota')?'':escapeHTML(m.organization_position_title || '')}" placeholder="Ketik jabatan" style="min-width:145px">
+                <select id="position-edit-${m.id}" onchange="toggleOtherPositionEdit('${m.id}')" style="min-width:145px">${memberPositionOptions(positionBaseAndDetail(m.organization_position_title).base)}</select>
+                <input id="position-edit-detail-${m.id}" class="${['Bendahara','Sekretaris'].includes(positionBaseAndDetail(m.organization_position_title).base)?'':'hidden'}" type="text" maxlength="30" value="${escapeHTML(positionBaseAndDetail(m.organization_position_title).detail)}" placeholder="Contoh: 1 atau 2" style="min-width:145px">
+                <input id="position-edit-other-${m.id}" class="${positionBaseAndDetail(m.organization_position_title).base==='__other__'?'':'hidden'}" type="text" maxlength="80" value="${positionBaseAndDetail(m.organization_position_title).base==='__other__'?escapeHTML(m.organization_position_title || ''):''}" placeholder="Ketik jabatan" style="min-width:145px">
                 <button class="btn" onclick="saveMemberPosition('${m.id}')">Simpan jabatan</button>
                 <select id="role-${m.id}" style="min-width:125px">
                   <option value="anggota" ${m.role==='anggota'?'selected':''}>Anggota</option>
@@ -2286,7 +2298,8 @@ async function saveMemberPosition(id) {
   }
   const choice = $('position-edit-'+id)?.value || '';
   const custom = $('position-edit-other-'+id)?.value.trim() || '';
-  const positionTitle = choice === '__other__' ? custom : choice;
+  const detail = $('position-edit-detail-'+id)?.value.trim() || '';
+  const positionTitle = positionWithDetail(choice,detail,custom);
   if (!positionTitle) return alert('Silakan isi nama jabatan pada pilihan Lainnya.');
   if (positionTitle.length > 80) return alert('Nama jabatan maksimal 80 karakter.');
   if (!confirm('Simpan jabatan organisasi anggota ini sebagai: '+positionTitle+'?')) return;
@@ -2321,17 +2334,17 @@ window.setMemberActive = setMemberActive;
 
 function toggleOtherPosition(id) {
   const choice = $('position-choice-'+id)?.value;
-  const field = $('position-other-'+id);
-  if (!field) return;
-  field.classList.toggle('hidden', choice !== '__other__');
-  if (choice !== '__other__') field.value = '';
+  $('position-other-'+id)?.classList.toggle('hidden', choice !== '__other__');
+  $('position-detail-'+id)?.classList.toggle('hidden', !['Bendahara','Sekretaris'].includes(choice));
+  if (choice !== '__other__') $('position-other-'+id).value = '';
+  if (!['Bendahara','Sekretaris'].includes(choice)) $('position-detail-'+id).value = '';
 }
 function toggleOtherPositionEdit(id) {
   const choice = $('position-edit-'+id)?.value;
-  const field = $('position-edit-other-'+id);
-  if (!field) return;
-  field.classList.toggle('hidden', choice !== '__other__');
-  if (choice !== '__other__') field.value = '';
+  $('position-edit-other-'+id)?.classList.toggle('hidden', choice !== '__other__');
+  $('position-edit-detail-'+id)?.classList.toggle('hidden', !['Bendahara','Sekretaris'].includes(choice));
+  if (choice !== '__other__') $('position-edit-other-'+id).value = '';
+  if (!['Bendahara','Sekretaris'].includes(choice)) $('position-edit-detail-'+id).value = '';
 }
 window.toggleOtherPosition = toggleOtherPosition;
 window.toggleOtherPositionEdit = toggleOtherPositionEdit;
@@ -2343,7 +2356,8 @@ async function reviewMember(id,decision,role) {
   if (decision === 'approved') {
     const choice = $('position-choice-'+id)?.value || 'Anggota';
     const custom = $('position-other-'+id)?.value.trim() || '';
-    const positionTitle = choice === '__other__' ? custom : choice;
+    const detail = $('position-detail-'+id)?.value.trim() || '';
+    const positionTitle = positionWithDetail(choice,detail,custom);
     if (!positionTitle) return alert('Silakan isi nama jabatan pada pilihan Lainnya.');
     if (!confirm(`Yakin ingin menyetujui pendaftaran ini dengan jabatan ${positionTitle}?`)) return;
     ({error} = await supabaseClient.rpc('review_member_with_position',{
