@@ -777,6 +777,7 @@ a{color:#e6b7a8}
     <button class="nav-btn" data-page="announcements"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-2-4M21 9v5"/></svg></span>Pengumuman</button>
     <button class="nav-btn" data-page="materials"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h6"/></svg></span>Materi</button>
     <button class="nav-btn" data-page="organization">♙ &nbsp; Struktur Organisasi</button>
+    <button id="orgAdminNav" class="nav-btn hidden" data-page="orgAdmin">⚙ &nbsp; Pengisian Struktur</button>
     <button class="nav-btn" data-page="notifications">♢ &nbsp; Notifikasi</button>
     <button class="nav-btn" data-page="archives"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2H21v10H3z"/><path d="M3 7.5V5h7l2 2h3"/></svg></span>Arsip Organisasi</button>
     <div id="staffNav" class="hidden">
@@ -1072,8 +1073,8 @@ a{color:#e6b7a8}
       </div>
     </section>
 
-    <section id="page-organization" class="page-section">
-<div class="section-head"><h2>Struktur Organisasi</h2><span id="activePeriodLabel" class="badge gold"></span></div>
+    <section id="page-orgAdmin" class="page-section">
+<div class="section-head"><h2>Pengisian Struktur</h2><span class="badge gold">Khusus Pengurus</span></div>
 <div id="orgAdminPanel" class="card hidden">
 <h3>Administrasi Struktur</h3>
 <div class="grid">
@@ -1084,7 +1085,11 @@ a{color:#e6b7a8}
 <div class="card"><h3>Penempatan dan Riwayat Jabatan</h3><p class="meta">Kelola penempatan aktif dan lihat riwayat jabatan anggota. Riwayat tidak dihapus saat penempatan diakhiri.</p><div id="orgAssignmentHistory">Memuat riwayat...</div></div>
 <div id="orgAdminMessage" class="message hidden"></div>
 </div>
-<div class="card"><h3>Susunan Kepengurusan</h3><div id="organizationList">Memuat...</div></div>
+
+</section>
+<section id="page-organization" class="page-section">
+<div class="section-head"><h2>Bagan Organisasi</h2><span id="activePeriodLabel" class="badge gold"></span></div>
+<div class="card"><div id="organizationList">Memuat bagan...</div></div>
 </section>
     <section id="page-notifications" class="page-section"><div class="section-head"><h2>Notifikasi</h2></div><div id="notificationAdminCard" class="card hidden"><h3>Kirim Notifikasi ke Semua Anggota</h3><form id="notificationForm"><div class="form-group"><label>Judul notifikasi</label><input id="notificationTitle" maxlength="120" required placeholder="Contoh: Informasi latihan"></div><div class="form-group"><label>Isi pesan</label><textarea id="notificationMessage" maxlength="2000" required placeholder="Tulis informasi untuk anggota..."></textarea></div><div class="form-group"><label>Jenis notifikasi</label><select id="notificationType"><option value="info">Informasi</option><option value="pengumuman">Pengumuman</option><option value="kegiatan">Kegiatan</option><option value="penting">Penting</option></select></div><div class="form-group"><label>Tautan tujuan (opsional)</label><input id="notificationUrl" type="url" placeholder="https://..."></div><button class="btn" id="sendNotificationBtn" type="submit">Kirim ke Semua Anggota</button><div id="notificationAdminMessage" class="message hidden"></div></form></div><div id="notificationList"></div></section>
     <section id="page-archives" class="page-section"><div class="section-head"><h2>Arsip Organisasi</h2><button id="addArchiveBtn" class="btn hidden">+ Tambah Arsip</button></div><div id="archiveFormCard" class="card hidden"><form id="archiveForm"><div class="form-group"><label>Judul</label><input id="archiveTitle" required></div><div class="form-group"><label>Keterangan</label><textarea id="archiveDescription"></textarea></div><div class="form-group"><label>Kategori</label><select id="archiveCategory"><option>Dokumen</option><option>Surat</option><option>Foto</option><option>Laporan</option></select></div><div class="form-group"><label>File</label><input id="archiveFile" type="file"></div><button class="btn">Simpan</button><button class="btn btn-secondary" type="button" id="cancelArchive">Batal</button></form></div><div id="archiveList"></div></section>
@@ -1411,6 +1416,7 @@ function renderProfile() {
 
 function setupRoleMenus() {
   $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(currentProfile?.role));
+  $('orgAdminNav')?.classList.toggle('hidden', !canManageOrganization());
   $('staffNav').classList.toggle(
     'hidden',
     !['pelatih','pembina'].includes(currentProfile.role)
@@ -1485,13 +1491,14 @@ const pageNames = {
   schedules:'Jadwal',
   announcements:'Pengumuman',
   materials:'Materi',
-  organization:'Struktur Organisasi', notifications:'Notifikasi', archives:'Arsip Organisasi',
+  organization:'Bagan Organisasi', orgAdmin:'Pengisian Struktur', notifications:'Notifikasi', archives:'Arsip Organisasi',
   statistics:'Statistik Anggota', attendanceReport:'Rekap Absensi',
   members:'Data Anggota',
   ktaVerify:'Verifikasi KTA'
 };
 
 function showPage(page) {
+  if (page === 'orgAdmin' && !canManageOrganization()) return;
   if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentProfile?.role)) return;
   if (page === 'members' && !['pelatih','pembina'].includes(currentProfile?.role)) {
     return;
@@ -1514,6 +1521,7 @@ function showPage(page) {
   }
   if (page === 'members') loadMembers();
   if (page === 'organization') loadOrganization();
+  if (page === 'orgAdmin') loadOrgAdminData();
   if (page === 'notifications') loadNotifications();
   if (page === 'archives') loadArchives();
   if (page === 'statistics') { loadMembershipStats(); loadMemberAttendanceStats(); }
@@ -2084,11 +2092,15 @@ async function loadOrganization(){
  if(error){$('organizationList').textContent=error.message;return;}
  const rows=data||[];
  $('activePeriodLabel').textContent=rows.find(x=>x.period_name)?.period_name||'Belum ada periode aktif';
- $('organizationList').innerHTML=rows.length?rows.map(x=>'<div class="list-item row"><img class="avatar" style="width:52px;height:52px" src="'+escapeHTML(x.avatar_url||'logo.png')+'"><div style="flex:1"><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><div class="meta">'+escapeHTML(x.position_name||'Anggota')+' · '+escapeHTML(x.angkatan||'')+'</div></div></div>').join(''):'<div class="empty">Belum ada anggota dalam struktur.</div>';
- $('orgAdminPanel').classList.toggle('hidden',!canManageOrganization());
- if(canManageOrganization()) await loadOrgAdminData();
+ const priority=name=>{const n=String(name||'').toLowerCase();if(n==='ketua')return 0;if(n==='wakil'||n==='wakil ketua')return 1;return 2;};
+ const ordered=[...rows].sort((a,b)=>priority(a.position_name)-priority(b.position_name)||Number(a.sort_order??999)-Number(b.sort_order??999)||String(a.position_name||'').localeCompare(String(b.position_name||''),'id'));
+ const groups=[];ordered.forEach(x=>{const key=String(x.position_name||'Anggota');let g=groups.find(y=>y.name===key);if(!g){g={name:key,members:[]};groups.push(g);}g.members.push(x);});
+ const renderCard=g=>'<div class="org-chart-node"><div class="org-chart-title">'+escapeHTML(g.name)+'</div>'+g.members.map(x=>'<div class="org-chart-person">'+(x.avatar_url?'<img src="'+escapeHTML(x.avatar_url)+'" alt="">':'')+'<span><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong><small>'+escapeHTML(x.angkatan||'')+'</small></span></div>').join('')+'</div>';
+ const top=groups.filter(g=>priority(g.name)<2),others=groups.filter(g=>priority(g.name)===2);
+ $('organizationList').innerHTML=groups.length?'<div class="org-chart"><div class="org-chart-top">'+top.map(renderCard).join('')+'</div>'+(others.length?'<div class="org-chart-connector"></div><div class="org-chart-grid">'+others.map(renderCard).join('')+'</div>':'')+'</div>':'<div class="empty">Belum ada susunan organisasi untuk periode aktif.</div>';
 }
 async function loadOrgAdminData(){
+ if(!canManageOrganization())return;
  const [p,q,m]=await Promise.all([
   supabaseClient.from('organization_periods').select('*').order('start_date',{ascending:false}),
   supabaseClient.from('organization_positions').select('*').order('sort_order'),
@@ -2118,7 +2130,7 @@ window.endOrgAssignment=async id=>{
  if(error){showOrgAdminMessage(error.message);return;}
  await loadOrgAssignmentHistory();await loadOrganization();showOrgAdminMessage('Penempatan diakhiri. Riwayat tetap tersimpan.','success');
 };
-window.disableOrgPosition=async id=>{if(!confirm('Nonaktifkan jabatan ini? Riwayat penempatan tetap disimpan.'))return;const {error}=await supabaseClient.rpc('manage_disable_org_position',{p_id:id});if(error)return showOrgAdminMessage(error.message);await loadOrgAdminData();showOrgAdminMessage('Jabatan dinonaktifkan.','success');};
+window.disableOrgPosition=async id=>{if(!canManageOrganization())return;if(!confirm('Nonaktifkan jabatan ini? Riwayat penempatan tetap disimpan.'))return;const {error}=await supabaseClient.rpc('manage_disable_org_position',{p_id:id});if(error)return showOrgAdminMessage(error.message);await loadOrgAdminData();showOrgAdminMessage('Jabatan dinonaktifkan.','success');};
 $('orgPeriodForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManageOrganization())return;const {error}=await supabaseClient.rpc('manage_create_org_period',{p_name:$('orgPeriodName').value.trim(),p_start_date:$('orgPeriodStart').value,p_end_date:$('orgPeriodEnd').value||null});if(error)return showOrgAdminMessage(error.message);$('orgPeriodForm').reset();showOrgAdminMessage('Periode baru berhasil diaktifkan.','success');await loadOrganization();});
 window.editOrgPosition=id=>{if(!canManageOrganization())return;const x=orgPositionsCache.find(p=>p.id===id);if(!x)return;$('orgPositionEditId').value=x.id;$('orgPositionName').value=x.name||'';$('orgPositionDescription').value=x.description||'';$('orgPositionOrder').value=Number(x.sort_order||0);$('orgPositionSubmit').textContent='Simpan Perubahan';$('orgPositionCancelEdit').classList.remove('hidden');$('orgPositionName').focus();};
 window.cancelOrgPositionEdit=()=>{$('orgPositionForm').reset();$('orgPositionEditId').value='';$('orgPositionOrder').value=0;$('orgPositionSubmit').textContent='Tambah Jabatan';$('orgPositionCancelEdit').classList.add('hidden');};
@@ -2510,6 +2522,20 @@ initializeApp();
   }
   #printKta{display:none}
 }
+
+/* Bagan organisasi */
+.org-chart{display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 4px 20px}
+.org-chart-top{display:flex;flex-direction:column;align-items:center;gap:0;width:min(100%,420px)}
+.org-chart-node{background:rgba(255,255,255,.075);border:1px solid rgba(196,164,103,.48);border-radius:14px;padding:12px;width:100%;max-width:330px;box-shadow:0 8px 22px rgba(0,0,0,.12);backdrop-filter:blur(12px)}
+.org-chart-title{text-align:center;font-weight:800;letter-spacing:.06em;color:var(--gold,#c5a66a);margin-bottom:8px}
+.org-chart-person{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid rgba(150,150,150,.18)}
+.org-chart-person img{width:38px;height:38px;object-fit:cover;border-radius:50%}
+.org-chart-person span{display:flex;flex-direction:column;min-width:0}
+.org-chart-person small{opacity:.7;font-size:11px}
+.org-chart-connector{height:28px;width:2px;background:var(--gold,#c5a66a);opacity:.8}
+.org-chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;width:100%;position:relative}
+.org-chart-grid .org-chart-node{max-width:none}
+@media(max-width:520px){.org-chart-grid{grid-template-columns:1fr}.org-chart-node{max-width:100%}}
 </style>
 </body>
 </html>
