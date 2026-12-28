@@ -2256,7 +2256,7 @@ function renderMemberDirectory() {
           <td>${escapeHTML(m.jenis_kelamin || '-')}</td>
           <td>${escapeHTML(m.angkatan || '-')}</td>
           <td>${escapeHTML(m.nia || '-')}</td>
-          <td>${escapeHTML(m.organization_position_title ? displayPositionTitle(m.organization_position_title) : (m.status === 'approved' ? 'Anggota' : '-'))}</td>
+          <td>${escapeHTML(m.position_display || (m.status === 'approved' ? 'Anggota' : '-'))}</td>
           <td>${escapeHTML(roleLabel(m.role))}</td>
           <td>${statusBadge(m.status)}</td>
           <td>${isCoach() && true ? `
@@ -2291,45 +2291,31 @@ function renderMemberDirectory() {
 async function loadMembers() {
   if (!['pelatih','pembina'].includes(currentProfile?.role)) return;
   $('memberList').innerHTML = '<div class="empty">Memuat data anggota...</div>';
-  const {data,error} = await supabaseClient
-    .from('profiles')
-    .select('id,full_name,whatsapp,birth_date,angkatan,kelas,jenis_kelamin,nia,role,status,organization_position_title,created_at')
-    .order('created_at',{ascending:false});
-  if (error) {
-    $('memberList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
+  const [profilesResult,rosterResult] = await Promise.all([
+    supabaseClient.from('profiles')
+      .select('id,full_name,whatsapp,birth_date,angkatan,kelas,jenis_kelamin,nia,role,status,created_at')
+      .order('created_at',{ascending:false}),
+    supabaseClient.rpc('get_organization_roster_v2')
+  ]);
+  if (profilesResult.error || rosterResult.error) {
+    const err=profilesResult.error||rosterResult.error;
+    $('memberList').innerHTML = `<div class="message error">${escapeHTML(err.message)}</div>`;
     return;
   }
-  memberDirectoryCache = data || [];
+  const positionById=new Map((rosterResult.data||[]).map(x=>[
+    x.profile_id,
+    x.position_name+(x.position_detail?' '+x.position_detail:'')
+  ]));
+  memberDirectoryCache=(profilesResult.data||[]).map(m=>({
+    ...m,
+    position_display:positionById.get(m.id)||(m.status==='approved'?'Anggota':'-')
+  }));
   renderMemberDirectory();
 }
 
 $('memberSearch').addEventListener('input',renderMemberDirectory);
 $('memberStatusFilter').addEventListener('change',renderMemberDirectory);
 
-async function saveMemberPosition(id) {
-  if (!['pelatih','ketua','wakil_ketua'].includes(currentProfile?.role)) {
-    return alert('Hanya Pelatih, Ketua, dan Wakil Ketua yang dapat mengubah jabatan organisasi.');
-  }
-  const choice = $('position-edit-'+id)?.value || '';
-  const custom = $('position-edit-other-'+id)?.value.trim() || '';
-  const detail = $('position-edit-detail-'+id)?.value.trim() || '';
-  const positionTitle = positionWithDetail(choice,detail,custom);
-  if (!positionTitle) return alert('Silakan isi nama jabatan pada pilihan Lainnya.');
-  if (positionTitle.length > 80) return alert('Nama jabatan maksimal 80 karakter.');
-  if (!confirm('Simpan jabatan organisasi anggota ini sebagai: '+positionTitle+'?')) return;
-  const {error} = await supabaseClient.rpc('manage_set_member_position',{
-    target_user_id:id,
-    position_title:positionTitle
-  });
-  if (error) return alert('Gagal mengubah jabatan: '+error.message);
-  if (id === currentUser.id && currentProfile) {
-    currentProfile.organization_position_title = positionTitle;
-    renderProfile();
-  }
-  alert('Jabatan organisasi berhasil diperbarui.');
-  await loadMembers();
-}
-window.saveMemberPosition = saveMemberPosition;
 async function setMemberActive(id,nextStatus) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat mengubah status anggota.');
   if (id === currentUser.id) return alert('Status akun sendiri tidak dapat diubah dari sini.');
@@ -2366,27 +2352,12 @@ window.toggleOtherPositionEdit = toggleOtherPositionEdit;
 async function reviewMember(id,decision,role) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat melakukan persetujuan.');
   const label = decision === 'approved' ? 'menyetujui' : 'menolak';
-  let error;
-  if (decision === 'approved') {
-    const choice = $('position-choice-'+id)?.value || 'Anggota';
-    const custom = $('position-other-'+id)?.value.trim() || '';
-    const detail = $('position-detail-'+id)?.value.trim() || '';
-    const positionTitle = positionWithDetail(choice,detail,custom);
-    if (!positionTitle) return alert('Silakan isi nama jabatan pada pilihan Lainnya.');
-    if (!confirm(`Yakin ingin menyetujui pendaftaran ini dengan jabatan ${positionTitle}?`)) return;
-    ({error} = await supabaseClient.rpc('review_member',{
-      target_user_id:id,
-      decision,
-      assigned_role:role
-    }));
-  } else {
-    if (!confirm(`Yakin ingin ${label} pendaftaran ini?`)) return;
-    ({error} = await supabaseClient.rpc('review_member',{
-      target_user_id:id,
-      decision,
-      assigned_role:role
-    }));
-  }
+  if (!confirm(`Yakin ingin ${label} pendaftaran ini?`)) return;
+  const {error} = await supabaseClient.rpc('review_member',{
+    target_user_id:id,
+    decision,
+    assigned_role:role
+  });
   if (error) return alert('Gagal memproses anggota: '+error.message);
   alert('Data anggota berhasil diproses.');
   await loadMembers();
