@@ -692,15 +692,37 @@ a{color:#e6b7a8}
           <div class="form-group">
             <label>Password</label>
             <input id="loginPassword" type="password" required autocomplete="current-password">
+            <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="showLoginPassword" type="checkbox"> Tampilkan password</label>
           </div>
           <button class="btn btn-block" type="submit">MASUK</button>
         </form>
         <button id="resendConfirmationBtn" class="btn btn-block" type="button" style="margin-top:10px;background:transparent;border:1px solid var(--border);color:var(--text)">KIRIM ULANG EMAIL KONFIRMASI</button>
+        <div class="auth-switch" style="margin-top:10px"><a id="showForgotPassword" href="#">Lupa Password?</a></div>
         <div class="auth-switch">
           Belum punya akun? <a id="showRegister">Daftar sekarang</a>
         </div>
       </div>
 
+      <div id="forgotPasswordPanel" class="hidden">
+        <h2>Lupa Password?</h2>
+        <p class="muted">Masukkan email akun portal. Tautan untuk membuat password baru akan dikirim ke email tersebut.</p>
+        <div id="forgotPasswordMessage"></div>
+        <form id="forgotPasswordForm">
+          <div class="form-group"><label>Email terdaftar</label><input id="forgotPasswordEmail" type="email" required autocomplete="email"></div>
+          <button class="btn btn-block" type="submit" id="sendResetLinkBtn">KIRIM TAUTAN RESET</button>
+        </form>
+        <div class="auth-switch"><a id="backToLoginFromForgot" href="#">Kembali ke login</a></div>
+      </div>
+      <div id="resetPasswordPanel" class="hidden">
+        <h2>Buat Password Baru</h2>
+        <p class="muted">Buat password baru untuk akun Portal Paskibra Rajawali.</p>
+        <div id="resetPasswordMessage"></div>
+        <form id="resetPasswordForm">
+          <div class="form-group"><label>Password baru (minimal 6 karakter)</label><input id="newPassword" type="password" minlength="6" required autocomplete="new-password"><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="showNewPassword" type="checkbox"> Tampilkan password</label></div>
+          <div class="form-group"><label>Ulangi password baru</label><input id="confirmNewPassword" type="password" minlength="6" required autocomplete="new-password"><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="showConfirmNewPassword" type="checkbox"> Tampilkan password</label></div>
+          <button class="btn btn-block" type="submit" id="saveNewPasswordBtn">SIMPAN PASSWORD BARU</button>
+        </form>
+      </div>
       <div id="registerPanel" class="hidden">
         <h2>Pendaftaran Anggota</h2>
         <p class="muted">Lengkapi data untuk mendaftar.</p>
@@ -717,6 +739,7 @@ a{color:#e6b7a8}
           <div class="form-group">
             <label>Password (minimal 6 karakter)</label>
             <input id="regPassword" type="password" minlength="6" required>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="showRegPassword" type="checkbox"> Tampilkan password</label>
           </div>
           <div class="form-group">
             <label>Tanggal lahir</label><input id="regBirthDate" type="date" required>
@@ -1227,6 +1250,57 @@ $('showLogin').onclick = () => {
   $('loginPanel').classList.remove('hidden');
   clearMessage('loginMessage');
 };
+$('showForgotPassword').onclick = event => {
+  event.preventDefault();
+  $('loginPanel').classList.add('hidden');
+  $('registerPanel').classList.add('hidden');
+  $('forgotPasswordPanel').classList.remove('hidden');
+  $('forgotPasswordEmail').value = $('loginEmail').value.trim();
+  clearMessage('forgotPasswordMessage');
+};
+$('backToLoginFromForgot').onclick = event => {
+  event.preventDefault();
+  $('forgotPasswordPanel').classList.add('hidden');
+  $('loginPanel').classList.remove('hidden');
+};
+$('showLoginPassword').addEventListener('change', e => $('loginPassword').type = e.target.checked ? 'text' : 'password');
+$('showRegPassword').addEventListener('change', e => $('regPassword').type = e.target.checked ? 'text' : 'password');
+$('showNewPassword').addEventListener('change', e => $('newPassword').type = e.target.checked ? 'text' : 'password');
+$('showConfirmNewPassword').addEventListener('change', e => $('confirmNewPassword').type = e.target.checked ? 'text' : 'password');
+
+$('forgotPasswordForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('sendResetLinkBtn');
+  button.disabled = true; button.textContent = 'MENGIRIM...';
+  try {
+    const {error} = await supabaseClient.auth.resetPasswordForEmail($('forgotPasswordEmail').value.trim(), {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) showMessage('forgotPasswordMessage', error.message || 'Tautan reset belum berhasil dikirim.', 'error');
+    else showMessage('forgotPasswordMessage', 'Jika email terdaftar, tautan pemulihan akan dikirim. Periksa Inbox dan folder Spam.', 'success');
+  } catch (err) {
+    showMessage('forgotPasswordMessage', err?.message || 'Terjadi kendala saat mengirim tautan.', 'error');
+  } finally { button.disabled = false; button.textContent = 'KIRIM TAUTAN RESET'; }
+});
+$('resetPasswordForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const password = $('newPassword').value;
+  if (password.length < 6) return showMessage('resetPasswordMessage', 'Password minimal 6 karakter.', 'error');
+  if (password !== $('confirmNewPassword').value) return showMessage('resetPasswordMessage', 'Kedua password belum sama.', 'error');
+  const button = $('saveNewPasswordBtn');
+  button.disabled = true; button.textContent = 'MENYIMPAN...';
+  try {
+    const {error} = await supabaseClient.auth.updateUser({password});
+    if (error) { showMessage('resetPasswordMessage', error.message || 'Password baru belum berhasil disimpan.', 'error'); return; }
+    await supabaseClient.auth.signOut();
+    $('resetPasswordForm').reset();
+    $('resetPasswordPanel').classList.add('hidden');
+    $('loginPanel').classList.remove('hidden');
+    showMessage('loginMessage', 'Password berhasil diperbarui. Silakan login menggunakan password baru.', 'success');
+  } catch (err) {
+    showMessage('resetPasswordMessage', err?.message || 'Terjadi kendala saat menyimpan password.', 'error');
+  } finally { button.disabled = false; button.textContent = 'SIMPAN PASSWORD BARU'; }
+});
 
 $('resendConfirmationBtn').addEventListener('click', async () => {
   const email = $('loginEmail').value.trim();
@@ -2479,6 +2553,14 @@ async function initializeApp() {
 }
 
 supabaseClient.auth.onAuthStateChange((event,session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    $('app').classList.add('hidden');
+    $('authPage').classList.remove('hidden');
+    $('loginPanel').classList.add('hidden');
+    $('registerPanel').classList.add('hidden');
+    $('forgotPasswordPanel').classList.add('hidden');
+    $('resetPasswordPanel').classList.remove('hidden');
+  }
   if (event === 'SIGNED_OUT') {
     currentUser = null;
     currentProfile = null;
