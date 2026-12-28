@@ -918,34 +918,39 @@ a{color:#e6b7a8}
               <input id="profileFullName" maxlength="100" autocomplete="name" required>
             </div>
             <div class="form-group">
-              <label>NIA</label>
+              <label>NIA (dikelola pengurus)</label>
               <input id="profileNia" class="readonly" readonly>
             </div>
             <div class="form-group">
-              <label>Tanggal lahir</label><input id="profileBirthDate" class="readonly" readonly>
+              <label for="profileBirthDate">Tanggal lahir</label>
+              <input id="profileBirthDate" type="date" required>
             </div>
             <div class="form-group">
-              <label>Tahun angkatan</label>
-              <input id="profileAngkatan" class="readonly" readonly>
+              <label for="profileAngkatan">Tahun angkatan</label>
+              <input id="profileAngkatan" type="number" min="2000" max="2100" required>
             </div>
             <div class="form-group">
-              <label>Kelas</label>
-              <input id="profileKelas" class="readonly" readonly>
+              <label for="profileKelas">Kelas</label>
+              <input id="profileKelas" maxlength="50" placeholder="Contoh: Kelas 8 / Kelas 10" required>
             </div>
             <div class="form-group">
-              <label>Jenis kelamin</label>
-              <input id="profileGender" class="readonly" readonly>
+              <label for="profileGender">Jenis kelamin</label>
+              <select id="profileGender" required>
+                <option value="">Pilih jenis kelamin</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
             </div>
             <div class="form-group">
-              <label>Jabatan</label>
+              <label>Jabatan (dikelola pengurus)</label>
               <input id="profileRoleField" class="readonly" readonly>
             </div>
             <div class="form-group">
-              <label>WhatsApp (dapat diubah)</label>
-              <input id="profileWhatsapp">
+              <label for="profileWhatsapp">WhatsApp</label>
+              <input id="profileWhatsapp" type="tel" maxlength="25" required>
             </div>
             <button class="btn" type="submit" id="saveProfileBtn">Simpan Perubahan Profil</button>
-            <p class="muted small">Nama dan nomor WhatsApp dapat diperbaiki kapan saja. NIA, data keanggotaan, dan jabatan dikelola terpisah.</p>
+            <p class="muted small">Nama, tanggal lahir, angkatan, kelas, jenis kelamin, dan WhatsApp dapat diperbaiki. NIA dan jabatan dikelola pengurus.</p>
           </form>
         </div>
       </div>
@@ -1480,7 +1485,7 @@ function renderProfile() {
   $('topProfileAvatar').src = p.avatar_url || 'logo.png';
   $('topProfileAvatar').onerror = () => { $('topProfileAvatar').src = 'logo.png'; };
   $('profileFullName').value = p.full_name || '';
-  $('profileBirthDate').value = p.birth_date || '-';
+  $('profileBirthDate').value = p.birth_date || '';
   $('profileNia').value = p.nia || '';
   $('profileAngkatan').value = p.angkatan || '';
   $('profileKelas').value = p.kelas || '';
@@ -1518,9 +1523,12 @@ $('profileForm').addEventListener('submit', async event => {
   if (!currentUser || !currentProfile) return;
   const fullName = $('profileFullName').value.trim().replace(/\s+/g,' ');
   const whatsapp = $('profileWhatsapp').value.trim();
-  if (!fullName) return alert('Nama lengkap wajib diisi.');
-  if (fullName.length < 2 || fullName.length > 100) return alert('Nama harus terdiri dari 2 sampai 100 karakter.');
-
+  const birthDate = $('profileBirthDate').value;
+  const angkatan = $('profileAngkatan').value.trim();
+  const kelas = $('profileKelas').value.trim();
+  const gender = $('profileGender').value;
+  if (!fullName || fullName.length < 2 || fullName.length > 100) return alert('Nama harus terdiri dari 2 sampai 100 karakter.');
+  if (!birthDate || !angkatan || !kelas || !gender || !whatsapp) return alert('Lengkapi semua biodata yang dapat diedit terlebih dahulu.');
   const button = $('saveProfileBtn');
   button.disabled = true;
   const originalText = button.textContent;
@@ -1528,18 +1536,24 @@ $('profileForm').addEventListener('submit', async event => {
   try {
     const {data,error} = await supabaseClient
       .from('profiles')
-      .update({full_name:fullName,whatsapp:whatsapp || null})
+      .update({
+        full_name:fullName,
+        birth_date:birthDate,
+        angkatan:angkatan,
+        kelas:kelas,
+        jenis_kelamin:gender,
+        whatsapp:whatsapp
+      })
       .eq('id',currentUser.id)
-      .select('id,full_name,whatsapp')
+      .select('id,full_name,birth_date,angkatan,kelas,jenis_kelamin,whatsapp')
       .single();
     if (error) {
       alert('Profil belum berhasil diperbarui: ' + error.message);
       return;
     }
-    currentProfile.full_name = data.full_name;
-    currentProfile.whatsapp = data.whatsapp || '';
+    Object.assign(currentProfile,data);
     renderProfile();
-    alert('Nama dan nomor WhatsApp berhasil diperbarui.');
+    alert('Semua biodata berhasil diperbarui.');
   } catch (error) {
     alert('Terjadi kesalahan saat menyimpan profil: ' + (error?.message || error));
   } finally {
