@@ -2190,6 +2190,11 @@ $('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$
 $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
 let memberDirectoryCache = [];
 
+const STANDARD_POSITIONS = ['Ketua','Wakil','Sekretaris','Bendahara','Urlat','Urdik','Urjas','Komdis','PDD','Pelatih','Anggota'];
+function memberPositionOptions(selected='Anggota') {
+  const known = STANDARD_POSITIONS.includes(selected);
+  return STANDARD_POSITIONS.map(name => '<option value="'+escapeHTML(name)+'" '+(selected===name?'selected':'')+'>'+escapeHTML(name)+'</option>').join('') + '<option value="__other__" '+(!known?'selected':'')+'>Lainnya</option>';
+}
 function renderMemberDirectory() {
   const query = ($('memberSearch')?.value || '').trim().toLowerCase();
   const status = $('memberStatusFilter')?.value || 'all';
@@ -2216,16 +2221,14 @@ function renderMemberDirectory() {
           <td>${isCoach() && true ? `
             <div class="actions">
               ${m.status === 'pending' ? `
-                <select id="position-choice-${m.id}" onchange="toggleOtherPosition('${m.id}')" style="min-width:145px">
-                  <option value="Anggota">Anggota</option>
-                  <option value="__other__">Lainnya</option>
-                </select>
+                <select id="position-choice-${m.id}" onchange="toggleOtherPosition('${m.id}')" style="min-width:145px">${memberPositionOptions('Anggota')}</select>
                 <input id="position-other-${m.id}" class="hidden" type="text" placeholder="Ketik jabatan" maxlength="80" style="min-width:145px">
                 <button class="btn btn-success" onclick="reviewMember('${m.id}','approved','anggota')">Setujui</button>
                 <button class="btn btn-danger" onclick="reviewMember('${m.id}','rejected','anggota')">Tolak</button>
               `:''}
               ${m.status === 'approved' ? `
-                <input id="position-edit-${m.id}" type="text" maxlength="80" value="${escapeHTML(m.organization_position_title || 'Anggota')}" placeholder="Jabatan organisasi" style="min-width:145px">
+                <select id="position-edit-${m.id}" onchange="toggleOtherPositionEdit('${m.id}')" style="min-width:145px">${memberPositionOptions(m.organization_position_title || 'Anggota')}</select>
+                <input id="position-edit-other-${m.id}" class="${STANDARD_POSITIONS.includes(m.organization_position_title || 'Anggota')?'hidden':''}" type="text" maxlength="80" value="${STANDARD_POSITIONS.includes(m.organization_position_title || 'Anggota')?'':escapeHTML(m.organization_position_title || '')}" placeholder="Ketik jabatan" style="min-width:145px">
                 <button class="btn" onclick="saveMemberPosition('${m.id}')">Simpan jabatan</button>
                 <select id="role-${m.id}" style="min-width:125px">
                   <option value="anggota" ${m.role==='anggota'?'selected':''}>Anggota</option>
@@ -2271,9 +2274,10 @@ async function saveMemberPosition(id) {
   if (!['pelatih','ketua','wakil_ketua'].includes(currentProfile?.role)) {
     return alert('Hanya Pelatih, Ketua, dan Wakil Ketua yang dapat mengubah jabatan organisasi.');
   }
-  const field = $('position-edit-'+id);
-  const positionTitle = field?.value.trim() || '';
-  if (!positionTitle) return alert('Nama jabatan wajib diisi.');
+  const choice = $('position-edit-'+id)?.value || '';
+  const custom = $('position-edit-other-'+id)?.value.trim() || '';
+  const positionTitle = choice === '__other__' ? custom : choice;
+  if (!positionTitle) return alert('Silakan isi nama jabatan pada pilihan Lainnya.');
   if (positionTitle.length > 80) return alert('Nama jabatan maksimal 80 karakter.');
   if (!confirm('Simpan jabatan organisasi anggota ini sebagai: '+positionTitle+'?')) return;
   const {error} = await supabaseClient.rpc('manage_set_member_position',{
@@ -2281,6 +2285,10 @@ async function saveMemberPosition(id) {
     position_title:positionTitle
   });
   if (error) return alert('Gagal mengubah jabatan: '+error.message);
+  if (id === currentUser.id && currentProfile) {
+    currentProfile.organization_position_title = positionTitle;
+    renderProfile();
+  }
   alert('Jabatan organisasi berhasil diperbarui.');
   await loadMembers();
 }
@@ -2308,7 +2316,15 @@ function toggleOtherPosition(id) {
   field.classList.toggle('hidden', choice !== '__other__');
   if (choice !== '__other__') field.value = '';
 }
+function toggleOtherPositionEdit(id) {
+  const choice = $('position-edit-'+id)?.value;
+  const field = $('position-edit-other-'+id);
+  if (!field) return;
+  field.classList.toggle('hidden', choice !== '__other__');
+  if (choice !== '__other__') field.value = '';
+}
 window.toggleOtherPosition = toggleOtherPosition;
+window.toggleOtherPositionEdit = toggleOtherPositionEdit;
 
 async function reviewMember(id,decision,role) {
   if (!isCoach()) return alert('Hanya Pelatih yang dapat melakukan persetujuan.');
