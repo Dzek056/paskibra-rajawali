@@ -1529,10 +1529,12 @@ $('profileForm').addEventListener('submit', async event => {
   const gender = $('profileGender').value;
   if (!fullName || fullName.length < 2 || fullName.length > 100) return alert('Nama harus terdiri dari 2 sampai 100 karakter.');
   if (!birthDate || !angkatan || !kelas || !gender || !whatsapp) return alert('Lengkapi semua biodata yang dapat diedit terlebih dahulu.');
+  if (!confirm('Yakin ingin menyimpan perubahan biodata profil ini?\n\nPilih OK untuk menyimpan atau Batal untuk membatalkan.')) return;
   const button = $('saveProfileBtn');
-  button.disabled = true;
   const originalText = button.textContent;
+  button.disabled = true;
   button.textContent = 'Menyimpan...';
+  let saveSucceeded = false;
   try {
     const {data,error} = await supabaseClient
       .from('profiles')
@@ -1553,12 +1555,21 @@ $('profileForm').addEventListener('submit', async event => {
     }
     Object.assign(currentProfile,data);
     renderProfile();
+    saveSucceeded = true;
     alert('Semua biodata berhasil diperbarui.');
   } catch (error) {
     alert('Terjadi kesalahan saat menyimpan profil: ' + (error?.message || error));
   } finally {
-    button.disabled = false;
-    button.textContent = originalText;
+    if (saveSucceeded) {
+      button.textContent = 'Tersimpan ✓';
+      setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+      }, 1600);
+    } else {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
   }
 });
 
