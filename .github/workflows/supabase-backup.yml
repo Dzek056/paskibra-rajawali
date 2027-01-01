@@ -22,9 +22,21 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          test -n "$SUPABASE_DB_URL" || (echo "Missing SUPABASE_DB_URL secret" && exit 1)
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "ERROR: GitHub Secret SUPABASE_DB_URL belum diisi."
+            exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            postgres://*|postgresql://*) ;;
+            *)
+              echo "ERROR: SUPABASE_DB_URL harus berupa URI PostgreSQL yang diawali postgres:// atau postgresql://."
+              echo "Ambil URI dari Supabase Dashboard > Connect > Session pooler, lalu simpan utuh sebagai GitHub Secret."
+              exit 1
+              ;;
+          esac
           mkdir -p backup
-          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=backup/database.dump
+          pg_dump --dbname="$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --verbose --file=backup/database.dump
       - name: Back up Storage buckets
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
