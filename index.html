@@ -1729,7 +1729,7 @@ async function loadHome() {
   await loadMaterials();
   const [g,a]=await Promise.all([supabaseClient.from('gallery').select('title,image_url,description').order('created_at',{ascending:false}).limit(4),supabaseClient.from('announcements').select('title,content,created_at').order('created_at',{ascending:false}).limit(3)]);
   $('homeGallery').innerHTML=g.data?.length?g.data.map(x=>'<div class="list-item"><img src="'+escapeHTML(x.image_url)+'" style="width:100%;max-height:170px;object-fit:cover;border-radius:8px"><strong>'+escapeHTML(x.title||'Kegiatan')+'</strong>'+(x.description?'<p>'+escapeHTML(x.description)+'</p>':'')+'</div>').join(''):'<div class="empty">Belum ada foto kegiatan.</div>';
-  $('homeAnnouncements').innerHTML=a.data?.length?a.data.map(x=>'<div class="list-item"><strong>'+escapeHTML(x.title)+'</strong><p>'+escapeHTML(x.content)+'</p></div>').join(''):'<div class="empty">Belum ada pengumuman.</div>';
+  $('homeAnnouncements').innerHTML=a.data?.length?a.data.slice(0,2).map(x=>'<article class="announcement-card announcement-card-compact"><div class="announcement-card-top"><span class="announcement-brand">PASKIBRA RAJAWALI</span><span class="announcement-mark">INFO</span></div><div class="announcement-card-title"><span class="announcement-symbol" aria-hidden="true">✦</span><strong>'+escapeHTML(x.title)+'</strong></div><p class="announcement-card-content">'+escapeHTML(x.content)+'</p><div class="announcement-card-footer"><span>▣ '+escapeHTML(formatDate(x.created_at))+'</span></div></article>').join(''):'<div class="empty">Belum ada pengumuman.</div>';
 }
 
 /* =========================================================
@@ -2214,14 +2214,15 @@ async function loadAnnouncements() {
   }
 
   $('announcementList').innerHTML = data?.length ? data.map(a => `
-    <div class="list-item">
-      <h3>${escapeHTML(a.title)}</h3>
-      <p>${escapeHTML(a.content)}</p>
-      <div class="meta">${escapeHTML(formatDate(a.created_at))}</div>
-      ${isContentManager() ? `<div class="actions" style="margin-top:10px">
+    <article class="announcement-card">
+      <div class="announcement-card-top"><span class="announcement-brand">PASKIBRA RAJAWALI</span><span class="announcement-mark">PENGUMUMAN</span></div>
+      <div class="announcement-card-title"><span class="announcement-symbol" aria-hidden="true">✦</span><h3>${escapeHTML(a.title)}</h3></div>
+      <p class="announcement-card-content">${escapeHTML(a.content)}</p>
+      <div class="announcement-card-footer"><span>▣ ${escapeHTML(formatDate(a.created_at))}</span><span>Disiplin • Tanggung Jawab • Solidaritas</span></div>
+      ${isContentManager() ? `<div class="actions announcement-card-actions">
         <button class="btn btn-danger" onclick="deleteAnnouncement('${a.id}')">Hapus</button>
       </div>`:''}
-    </div>
+    </article>
   `).join('') : '<div class="empty">Belum ada pengumuman.</div>';
 }
 
@@ -3096,6 +3097,30 @@ initializeApp();
 .org-chart-member-section .org-chart-title{justify-content:center}
 @media(min-width:900px){.org-chart-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.org-chart-top .org-chart-node{max-width:340px}}
 @media(max-width:640px){.org-chart{padding:14px 2px 18px}.org-chart-top{width:100%;gap:8px}.org-chart-node{max-width:100%;padding:10px 11px;border-radius:12px}.org-chart-grid{grid-template-columns:1fr;gap:10px;padding-top:0}.org-chart-grid:before,.org-chart-grid .org-chart-node:before{display:none}.org-chart-branch{height:20px}.org-chart-person img,.org-chart-avatar{width:32px;height:32px;flex-basis:32px}.org-chart-person strong{font-size:11px}}
+
+
+/* Kartu pengumuman Rajawali */
+.announcement-card{
+  position:relative;overflow:hidden;margin:0 0 16px;padding:20px;
+  border:1px solid rgba(190,151,75,.42);border-radius:18px;
+  background:linear-gradient(145deg,rgba(18,34,59,.98),rgba(10,20,37,.98));
+  color:#f5f2e9;box-shadow:0 12px 30px rgba(8,18,34,.14),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.announcement-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#f0d38a,#a77c35)}
+.announcement-card-top,.announcement-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.announcement-brand{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#e6c77f}
+.announcement-mark{font-size:9px;font-weight:800;letter-spacing:1px;padding:5px 9px;border:1px solid rgba(230,199,127,.45);border-radius:20px;color:#f0d38a}
+.announcement-card-title{display:flex;align-items:center;gap:10px;margin:18px 0 8px}
+.announcement-card-title h3,.announcement-card-title strong{margin:0;color:#fff;font-size:18px;line-height:1.35}
+.announcement-symbol{color:#e6c77f;font-size:22px}
+.announcement-card-content{margin:0;color:#e0e5ed;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.announcement-card-footer{margin-top:18px;padding-top:12px;border-top:1px solid rgba(230,199,127,.2);font-size:11px;color:#c5cedb}
+.announcement-card-actions{margin-top:12px}
+.announcement-card-compact{padding:15px;margin-bottom:10px}
+.announcement-card-compact .announcement-card-title{margin:12px 0 7px}
+.announcement-card-compact .announcement-card-title strong{font-size:15px}
+.announcement-card-compact .announcement-card-content{font-size:13px}
+@media(max-width:600px){.announcement-card{padding:16px}.announcement-card-title h3{font-size:16px}.announcement-card-footer{font-size:10px}}
 
 </style>
 </body>
