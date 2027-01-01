@@ -1726,6 +1726,7 @@ function showPage(page) {
   if (page === 'orgAdmin') loadOrgAdminData();
   if (page === 'notifications') loadNotifications();
   if (page === 'archives') loadArchives();
+  if (page === 'adminCenter') loadAdminCenter();
   if (page === 'statistics') { loadMembershipStats(); loadMemberAttendanceStats(); }
   if (page === 'attendanceReport') loadAttendanceSummary();
 }
@@ -2554,6 +2555,48 @@ $('printAttendanceReport').addEventListener('click',async()=>{
  }catch(error){alert('Gagal menyiapkan PDF: '+(error?.message||'Terjadi kesalahan.'));}
  finally{button.disabled=false;button.textContent=original;}
 });
+async function loadAdminCenter(){
+ const {data:people}=await supabaseClient.from('profiles').select('id,full_name').eq('status','approved').order('full_name');
+ $('achievementMember').innerHTML='<option value="">Pilih anggota</option>'+(people||[]).map(p=>'<option value="'+p.id+'">'+escapeHTML(p.full_name)+'</option>').join('');
+ await Promise.all([loadOrgLetters(),loadMemberAchievements()]);
+}
+async function loadAdminAudit(){
+ const box=$('adminAuditList');box.textContent='Memuat log...';
+ const {data,error}=await supabaseClient.from('admin_activity_logs').select('action,entity_type,entity_label,details,created_at,actor_user_id').order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='Log belum tersedia atau akses ditolak: '+error.message;return;}
+ const ids=[...new Set((data||[]).map(x=>x.actor_user_id).filter(Boolean))],names=new Map();
+ if(ids.length){const {data:p}=await supabaseClient.from('profiles').select('id,full_name').in('id',ids);(p||[]).forEach(x=>names.set(x.id,x.full_name));}
+ box.innerHTML=(data||[]).map(x=>'<div class="list-item"><strong>'+escapeHTML(x.action)+'</strong> — '+escapeHTML(x.entity_type||'')+' '+escapeHTML(x.entity_label||'')+'<div class="muted small">'+escapeHTML(names.get(x.actor_user_id)||'Pengurus')+' · '+escapeHTML(formatDate(x.created_at))+'</div><div>'+escapeHTML(x.details||'')+'</div></div>').join('')||'Belum ada log aktivitas.';
+}
+async function loadOrgLetters(){
+ const box=$('orgLetterList');const {data,error}=await supabaseClient.from('organization_letters').select('*').order('letter_date',{ascending:false});
+ if(error){box.textContent='Gagal memuat surat: '+error.message;return;}
+ box.innerHTML=(data||[]).map(x=>'<div class="list-item"><strong>'+escapeHTML(x.letter_type)+' · '+escapeHTML(x.letter_number)+'</strong><div>'+escapeHTML(x.subject)+'</div><div class="muted small">'+escapeHTML(formatDate(x.letter_date))+'</div>'+(x.file_url?'<a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka dokumen</a>':'')+'</div>').join('')||'Belum ada surat.';
+}
+async function loadMemberAchievements(){
+ const box=$('memberAchievementList');const {data,error}=await supabaseClient.from('member_achievements').select('*').order('achievement_date',{ascending:false});
+ if(error){box.textContent='Gagal memuat prestasi: '+error.message;return;}
+ const ids=[...new Set((data||[]).map(x=>x.member_id))],names=new Map();
+ if(ids.length){const {data:p}=await supabaseClient.from('profiles').select('id,full_name').in('id',ids);(p||[]).forEach(x=>names.set(x.id,x.full_name));}
+ box.innerHTML=(data||[]).map(x=>'<div class="list-item"><strong>'+escapeHTML(x.event_name)+'</strong><div>'+escapeHTML(names.get(x.member_id)||'Anggota')+' · '+escapeHTML(x.result)+'</div><div class="muted small">'+escapeHTML(formatDate(x.achievement_date))+'</div>'+(x.file_url?'<a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka sertifikat</a>':'')+'</div>').join('')||'Belum ada prestasi.';
+}
+$('orgLetterForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');
+ const file=$('orgLetterFile').files[0];let url=null;
+ if(file){if(file.size>15*1024*1024)return alert('Ukuran dokumen maksimal 15 MB.');const path='organization-letters/'+currentUser.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(path,file);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(path).data.publicUrl;}
+ const {error}=await supabaseClient.from('organization_letters').insert({letter_type:$('orgLetterType').value,letter_number:$('orgLetterNumber').value.trim(),letter_date:$('orgLetterDate').value,subject:$('orgLetterSubject').value.trim(),notes:$('orgLetterNotes').value.trim(),file_url:url,created_by:currentUser.id});
+ if(error)return alert('Gagal menyimpan surat: '+error.message);e.target.reset();await loadOrgLetters();alert('Surat berhasil disimpan.');
+});
+$('memberAchievementForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');
+ const file=$('achievementFile').files[0];let url=null;
+ if(file){if(file.size>15*1024*1024)return alert('Ukuran berkas maksimal 15 MB.');const path='member-achievements/'+currentUser.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(path,file);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(path).data.publicUrl;}
+ const {error}=await supabaseClient.from('member_achievements').insert({member_id:$('achievementMember').value,event_name:$('achievementEvent').value.trim(),result:$('achievementResult').value.trim(),achievement_date:$('achievementDate').value,notes:$('achievementNotes').value.trim(),file_url:url,created_by:currentUser.id});
+ if(error)return alert('Gagal menyimpan prestasi: '+error.message);e.target.reset();await loadMemberAchievements();alert('Prestasi berhasil disimpan.');
+});
+$('loadAdminAudit').addEventListener('click',loadAdminAudit);
+$('openAttendanceControl').addEventListener('click',()=>showPage('schedules'));
+$('openNotificationCenter').addEventListener('click',()=>showPage('notifications'));
 async function loadArchives(){const {data,error}=await supabaseClient.from('organization_archives').select('*').order('created_at',{ascending:false});if(error){$('archiveList').textContent=error.message;return;}$('archiveList').innerHTML=data?.length?data.map(x=>'<div class="list-item"><h3>'+escapeHTML(x.title)+'</h3><p>'+escapeHTML(x.description||'')+'</p><span class="badge">'+escapeHTML(x.category)+'</span>'+(x.file_url?'<p><a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka arsip</a></p>':'')+'</div>').join(''):'<div class="empty">Belum ada arsip.</div>';}
 $('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$('cancelArchive').onclick=()=>$('archiveFormCard').classList.add('hidden');
 $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
