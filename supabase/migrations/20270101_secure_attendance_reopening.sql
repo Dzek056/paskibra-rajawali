@@ -194,7 +194,7 @@ begin
   insert into public.attendance_delegation_logs(delegate_user_id,action,actor_user_id,reason)
   values(target_user_id,'revoked',auth.uid(),trim(revoke_reason));
 end;
-$;
+$$;
 
 create or replace function public.reopen_schedule_attendance(target_schedule_id uuid, reopen_until timestamptz, reopen_reason text)
 returns void
