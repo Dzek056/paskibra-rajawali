@@ -1185,7 +1185,7 @@ a{color:#e6b7a8}
 <section id="page-finance" class="page-section">
  <div class="section-head"><h2>Keuangan Organisasi</h2><p>Pencatatan pemasukan, pengeluaran, dan saldo kas Paskibra Rajawali.</p></div>
  <div id="financeSummary" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px"></div>
- <div class="card">
+ <div class="card" id="financeEntryCard">
   <h3>Catat Transaksi</h3>
   <form id="financeForm">
    <div class="form-grid">
@@ -1297,8 +1297,11 @@ function isTreasurer() {
 function canViewAttendanceReport() {
   return isContentManager() || isSecretary();
 }
-function canManageFinance() {
+function canViewFinance() {
   return isContentManager() || isTreasurer();
+}
+function canManageFinance() {
+  return isTreasurer() || ['pelatih','ketua','wakil_ketua'].includes(currentRole());
 }
 
 function showMessage(id,text,type='') {
@@ -1667,7 +1670,7 @@ function setupRoleMenus() {
   const role = currentRole();
   $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(role));
   $('secretaryNav')?.classList.toggle('hidden', !isSecretary());
-  $('financeNav')?.classList.toggle('hidden', !canManageFinance());
+  $('financeNav')?.classList.toggle('hidden', !canViewFinance());
   $('orgAdminNav')?.classList.toggle('hidden', !canManageOrganization());
 
   $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
@@ -1750,7 +1753,7 @@ const pageNames = {
 function showPage(page) {
   if (page === 'adminCenter' && !isContentManager()) return;
   if (page === 'attendanceReport' && !canViewAttendanceReport()) return;
-  if (page === 'finance' && !canManageFinance()) return;
+  if (page === 'finance' && !canViewFinance()) return;
   if (page === 'galleryAdmin' && !['pelatih','pembina'].includes(currentRole())) return;
   if (page === 'orgAdmin' && !canManageOrganization()) return;
   if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentRole())) return;
@@ -2610,7 +2613,8 @@ $('printAttendanceReport').addEventListener('click',async()=>{
  finally{button.disabled=false;button.textContent=original;}
 });
 async function loadFinancePage(){
- if(!canManageFinance())return;
+ if(!canViewFinance())return;
+ $('financeEntryCard')?.classList.toggle('hidden',!canManageFinance());
  $('financeDate').value=new Date().toISOString().slice(0,10);
  $('financeTransactionList').textContent='Memuat transaksi...';
  const summaryResult=await supabaseClient.rpc('get_finance_public_summary');
