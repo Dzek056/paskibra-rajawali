@@ -1057,6 +1057,16 @@ a{color:#e6b7a8}
           <button class="btn btn-secondary" type="button" id="cancelSchedule">Batal</button>
         </form>
       </div>
+      <div id="attendanceMandatePanel" class="card hidden" style="margin-bottom:18px">
+        <h3>Pengaturan Mandat Pembukaan Absensi</h3>
+        <p class="muted">Khusus Pelatih. Ketua/Wakil hanya dapat membuka ulang absensi setelah menerima mandat aktif dari Pelatih.</p>
+        <div class="form-grid">
+          <div class="form-group"><label for="attendanceMandateMember">Ketua / Wakil Ketua</label><select id="attendanceMandateMember"><option value="">Memuat anggota...</option></select></div>
+          <div class="form-group"><label for="attendanceMandateReason">Alasan mandat</label><input id="attendanceMandateReason" placeholder="Contoh: Pelatih sedang tidak dapat dihubungi"></div>
+        </div>
+        <div class="actions"><button class="btn" type="button" id="grantAttendanceMandate">Berikan Mandat</button><button class="btn btn-secondary" type="button" id="revokeAttendanceMandate">Cabut Mandat</button><button class="btn btn-secondary" type="button" id="refreshAttendanceMandates">Muat Ulang</button></div>
+        <div id="attendanceMandateList" class="muted small"></div>
+      </div>
       <div id="scheduleList"></div>
     </section>
 
@@ -1933,38 +1943,63 @@ $('addScheduleBtn').onclick = () => $('scheduleFormCard').classList.toggle('hidd
 $('cancelSchedule').onclick = () => $('scheduleFormCard').classList.add('hidden');
 
 async function loadSchedules() {
-  const {data,error} = await supabaseClient
-    .from('schedules')
-    .select('*')
-    .order('starts_at',{ascending:true});
-
-  if (error) {
-    $('scheduleList').innerHTML = `<div class="message error">${escapeHTML(error.message)}</div>`;
-    return;
-  }
-
-  schedulesCache = data || [];
-  $('attendanceSchedule').innerHTML =
-    '<option value="">Pilih jadwal kegiatan</option>' +
-    schedulesCache.map(s =>
-      `<option value="${s.id}">${escapeHTML(s.title)} — ${escapeHTML(formatDate(s.starts_at))}</option>`
-    ).join('');
-
-  $('scheduleList').innerHTML = schedulesCache.length
-    ? schedulesCache.map(s => `
-      <div class="list-item">
-        <h3>${escapeHTML(s.title)}</h3>
-        <p>${escapeHTML(s.description || '')}</p>
-        <div class="meta">Waktu: ${escapeHTML(formatDate(s.starts_at))}</div>
-        <div class="meta">Lokasi: ${escapeHTML(s.location || '-')}</div>
-        <div class="meta">Batas absensi: ${escapeHTML(formatDate(s.attendance_cutoff))}</div>
-        ${isScheduleManager() ? `<div class="actions" style="margin-top:12px">
-          <button class="btn btn-danger" onclick="deleteSchedule('${s.id}')">Hapus</button>
-          <button class="btn btn-secondary" onclick="markAbsent('${s.id}')">Tandai Alpa</button>
-        </div>`:''}
-      </div>
-    `).join('')
-    : '<div class="empty">Belum ada jadwal kegiatan.</div>';
+ const {data,error}=await supabaseClient.from('schedules').select('*').order('starts_at',{ascending:true});
+ if(error){$('scheduleList').innerHTML='<div class="message error">'+escapeHTML(error.message)+'</div>';return;}
+ schedulesCache=data||[];
+ $('attendanceSchedule').innerHTML='<option value="">Pilih jadwal kegiatan</option>'+schedulesCache.map(s=>'<option value="'+s.id+'">'+escapeHTML(s.title)+' — '+escapeHTML(formatDate(s.starts_at))+'</option>').join('');
+ $('scheduleList').innerHTML=schedulesCache.length?schedulesCache.map(s=>{
+  const manager=isScheduleManager(),canReopen=isCoach()||['ketua','wakil_ketua'].includes(currentRole());
+  return '<div class="list-item"><h3>'+escapeHTML(s.title)+'</h3><p>'+escapeHTML(s.description||'')+'</p><div class="meta">Waktu: '+escapeHTML(formatDate(s.starts_at))+'</div><div class="meta">Lokasi: '+escapeHTML(s.location||'-')+'</div><div class="meta">Batas absensi: '+escapeHTML(formatDate(s.attendance_cutoff))+'</div>'+(s.attendance_reopened_until&&new Date(s.attendance_reopened_until)>new Date()?'<div class="message success">Absensi dibuka ulang sampai '+escapeHTML(formatDate(s.attendance_reopened_until))+'</div>':'')+(manager?'<div class="actions" style="margin-top:12px"><button class="btn btn-danger" onclick="deleteSchedule(\''+s.id+'\')">Hapus</button><button class="btn btn-secondary" onclick="markAbsent(\''+s.id+'\')">Tandai Alpa</button></div>':'')+(canReopen?'<div class="card" style="margin-top:12px"><h4>Pengaturan Absensi</h4><div class="form-group"><label>Aktifkan sampai</label><input type="datetime-local" id="reopen-until-'+s.id+'"></div><div class="form-group"><label>Alasan pembukaan ulang</label><input id="reopen-reason-'+s.id+'" placeholder="Wajib diisi"></div><div class="actions"><button class="btn btn-secondary" onclick="reopenScheduleAttendance(\''+s.id+'\')">Buka Ulang Absensi</button><button class="btn btn-secondary" onclick="closeScheduleAttendance(\''+s.id+'\')">Tutup Absensi</button><button class="btn btn-secondary" onclick="showAttendanceReopenLogs(\''+s.id+'\')">Riwayat</button></div><div id="reopen-logs-'+s.id+'"></div></div>':'')+'</div>';
+ }).join(''):'<div class="empty">Belum ada jadwal kegiatan.</div>';
+ $('attendanceMandatePanel').classList.toggle('hidden',!isCoach());
+ if(isCoach())await loadAttendanceMandates();
+}
+async function loadAttendanceMandates(){
+ const panel=$('attendanceMandatePanel');if(!panel||!isCoach())return;
+ const {data,error}=await supabaseClient.from('profiles').select('id,full_name,role').eq('status','approved').in('role',['ketua','wakil_ketua']).order('full_name');
+ if(error){$('attendanceMandateList').textContent='Gagal memuat Ketua/Wakil: '+error.message;return;}
+ $('attendanceMandateMember').innerHTML='<option value="">Pilih penerima mandat</option>'+(data||[]).map(p=>'<option value="'+p.id+'">'+escapeHTML(p.full_name)+' — '+escapeHTML(p.role)+'</option>').join('');
+ const {data:delegations,error:de}=await supabaseClient.from('attendance_reopen_delegations').select('delegate_user_id,created_at,granted_by').eq('active',true);
+ if(de){$('attendanceMandateList').textContent='Gagal memuat mandat aktif: '+de.message;return;}
+ const active=new Set((delegations||[]).map(x=>x.delegate_user_id));
+ $('attendanceMandateList').innerHTML=(data||[]).map(p=>'<div class="list-item">'+escapeHTML(p.full_name)+' — '+(active.has(p.id)?'<strong>Mandat aktif</strong>':'Belum memiliki mandat')+'</div>').join('')||'Belum ada Ketua/Wakil yang disetujui.';
+}
+$('grantAttendanceMandate').addEventListener('click',async()=>{
+ const id=$('attendanceMandateMember').value,reason=$('attendanceMandateReason').value.trim();
+ if(!id||!reason)return alert('Pilih Ketua/Wakil dan isi alasan mandat.');
+ const {error}=await supabaseClient.rpc('grant_attendance_reopen_delegation',{target_user_id:id,grant_reason:reason});
+ if(error)return alert('Gagal memberi mandat: '+error.message);
+ $('attendanceMandateReason').value='';await loadAttendanceMandates();alert('Mandat berhasil diberikan.');
+});
+$('revokeAttendanceMandate').addEventListener('click',async()=>{
+ const id=$('attendanceMandateMember').value,reason=$('attendanceMandateReason').value.trim();
+ if(!id||!reason)return alert('Pilih Ketua/Wakil dan isi alasan pencabutan.');
+ const {error}=await supabaseClient.rpc('revoke_attendance_reopen_delegation',{target_user_id:id,revoke_reason:reason});
+ if(error)return alert('Gagal mencabut mandat: '+error.message);
+ $('attendanceMandateReason').value='';await loadAttendanceMandates();alert('Mandat berhasil dicabut.');
+});
+$('refreshAttendanceMandates').addEventListener('click',loadAttendanceMandates);
+async function reopenScheduleAttendance(id){
+ const raw=$('reopen-until-'+id).value,reason=$('reopen-reason-'+id).value.trim();
+ if(!raw||!reason)return alert('Isi batas waktu baru dan alasan pembukaan ulang.');
+ const until=new Date(raw);if(Number.isNaN(until.getTime())||until<=new Date())return alert('Batas waktu harus di masa depan.');
+ const {error}=await supabaseClient.rpc('reopen_schedule_attendance',{target_schedule_id:id,reopen_until:until.toISOString(),reopen_reason:reason});
+ if(error)return alert('Gagal membuka ulang absensi: '+error.message);
+ alert('Absensi berhasil dibuka ulang.');await loadSchedules();
+}
+async function closeScheduleAttendance(id){
+ const reason=prompt('Alasan penutupan absensi:');if(!reason||!reason.trim())return;
+ const {error}=await supabaseClient.rpc('close_schedule_attendance',{target_schedule_id:id,close_reason:reason.trim()});
+ if(error)return alert('Gagal menutup absensi: '+error.message);
+ alert('Absensi berhasil ditutup.');await loadSchedules();
+}
+async function showAttendanceReopenLogs(id){
+ const target=$('reopen-logs-'+id);target.textContent='Memuat riwayat...';
+ const {data,error}=await supabaseClient.from('attendance_reopen_logs').select('action,actor_user_id,authorized_by,reason,opened_until,created_at').eq('schedule_id',id).order('created_at',{ascending:false});
+ if(error){target.textContent='Riwayat tidak dapat dimuat: '+error.message;return;}
+ const ids=[...new Set((data||[]).flatMap(x=>[x.actor_user_id,x.authorized_by]).filter(Boolean))],names=new Map();
+ if(ids.length){const {data:people}=await supabaseClient.from('profiles').select('id,full_name').in('id',ids);(people||[]).forEach(p=>names.set(p.id,p.full_name));}
+ target.innerHTML=(data||[]).map(x=>'<div class="meta">'+escapeHTML(formatDate(x.created_at))+' — '+escapeHTML(x.action)+'<br>Pelaksana: '+escapeHTML(names.get(x.actor_user_id)||'Tidak diketahui')+'<br>Pemberi mandat: '+escapeHTML(names.get(x.authorized_by)||'-')+'<br>Alasan: '+escapeHTML(x.reason)+'<br>'+(x.opened_until?'Dibuka sampai: '+escapeHTML(formatDate(x.opened_until)):'')+'</div>').join('')||'Belum ada riwayat.';
 }
 
 $('scheduleForm').addEventListener('submit',async event => {
