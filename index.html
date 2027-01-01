@@ -892,7 +892,7 @@ a{color:#e6b7a8}
           jadwal, pengumuman, materi, dan galeri kegiatan.
         </p>
       </div>
-          <div class="grid" style="margin-top:18px"><div class="card"><h3>Foto Kegiatan</h3><div id="homeGallery"></div></div><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Pengumuman Terbaru</h3><button id="homeAnnouncementManageBtn" class="btn hidden" type="button" onclick="showPage('announcements')">Kelola Pengumuman</button></div><div id="homeAnnouncements"></div></div></div>
+          <div class="grid" style="margin-top:18px"><div class="card"><h3>Foto Kegiatan</h3><div id="homeGallery"></div></div><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Pengumuman Terbaru</h3><button id="homeAnnouncementManageBtn" class="btn hidden" type="button" onclick="showPage('announcements');document.getElementById('announcementFormCard').classList.remove('hidden')">+ Buat Pengumuman</button></div><div id="homeAnnouncements"></div></div></div>
 </section>
 
     <!-- PROFIL -->
@@ -2445,7 +2445,8 @@ async function loadOrganization(){
  const rolePaths={'pembina':'M12 3l2 4 5 .8-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L4 7.8 9 7z','pelatih':'M12 3l2 4 5 .8-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L4 7.8 9 7z','ketua':'M3 18h18l-2-10-4.5 4L12 5 9.5 12 5 8z M5 21h14','wakil':'M12 3l2.5 5 5.5.8-4 4 .9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-4 5.5-.8z','wakil ketua':'M12 3l2.5 5 5.5.8-4 4 .9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-4 5.5-.8z','sekretaris':'M7 3h8l4 4v14H7z M15 3v5h4 M10 13h6 M10 17h6','bendahara':'M3 6h18v13H3z M3 10h18 M7 15h4','urusan latihan/lapangan':'M4 18l5-5 3 2 7-8 M14 7h5v5 M4 21h16','urusan pendidikan':'M3 6c3-1.5 6-1 9 1v12c-3-2-6-2.5-9-1z M21 6c-3-1.5-6-1-9 1v12c3-2 6-2.5 9-1z','urusan jasmani':'M6 8v8 M3 10v4 M18 8v8 M21 10v4 M6 12h12','komisi disiplin':'M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z M9 12l2 2 4-4','pdd':'M4 5h16v14H4z M9 10h.1 M5 17l5-4 3 2 3-3 4 4','anggota':'M9 5a3 3 0 100 6 3 3 0 000-6 M3 20v-1a6 6 0 0112 0v1 M17 11a3 3 0 000-6 M18 14a5 5 0 013 5v1'}; const iconFor=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+(rolePaths[String(name||'').trim().toLowerCase()]||'M12 3l2.5 5 5.5.8-4 4 .9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-4 5.5-.8z')+'"/></svg>';
  const renderCard=g=>'<section class="org-chart-node"><header class="org-chart-title"><span class="org-chart-role-icon" aria-hidden="true">'+iconFor(g.name)+'</span><span class="org-chart-role-name">'+escapeHTML(g.name)+'</span><i>'+g.members.length+' anggota</i></header><div class="org-chart-members">'+g.members.map(x=>'<article class="org-chart-person">'+(x.avatar_url?'<img src="'+escapeHTML(x.avatar_url)+'" alt="">':'<div class="org-chart-avatar">'+escapeHTML(initials(x.full_name))+'</div>')+'<span><strong>'+escapeHTML(x.full_name||'Anggota')+'</strong>'+(x.angkatan?'<small>Angkatan '+escapeHTML(x.angkatan)+'</small>':'')+'</span></article>').join('')+'</div></section>';
  const top=groups.filter(g=>priority(g.name)<4),divisions=groups.filter(g=>priority(g.name)>=4&&!sameName(g.name,'Anggota')),members=groups.filter(g=>sameName(g.name,'Anggota'));
- $('organizationList').innerHTML=groups.length?'<div class="org-chart"><div class="org-chart-top">'+top.map(renderCard).join('<div class="org-chart-connector"></div>')+'</div>'+(divisions.length?'<div class="org-chart-connector org-chart-branch"></div><div class="org-chart-grid">'+divisions.map(renderCard).join('')+'</div>':'')+(members.length?'<div class="org-chart-connector"></div><div class="org-chart-member-section">'+members.map(renderCard).join('')+'</div>':'')+'</div>':'<div class="empty">Belum ada susunan organisasi untuk periode aktif.</div>';
+ const office=groups.filter(g=>['sekretaris','bendahara'].includes(String(g.name||'').trim().toLowerCase())),divisions=groups.filter(g=>priority(g.name)>=4&&!sameName(g.name,'Anggota')&&!['sekretaris','bendahara'].includes(String(g.name||'').trim().toLowerCase()));
+  $('organizationList').innerHTML=groups.length?'<div class="org-chart"><div class="org-chart-top">'+top.map(renderCard).join('<div class="org-chart-connector"></div>')+'</div>'+(office.length?'<div class="org-chart-connector org-chart-branch"></div><div class="org-chart-office">'+office.map(renderCard).join('')+'</div>':'')+(divisions.length?'<div class="org-chart-connector org-chart-branch"></div><div class="org-chart-grid">'+divisions.map(renderCard).join('')+'</div>':'')+(members.length?'<div class="org-chart-connector"></div><div class="org-chart-member-section">'+members.map(renderCard).join('')+'</div>':'')+'</div>':'<div class="empty">Belum ada susunan organisasi untuk periode aktif.</div>';
 }
 async function loadOrgAdminData(){
  if(!canManageOrganization())return;
@@ -3062,6 +3063,9 @@ initializeApp();
 .org-chart-connector{height:22px;width:2px;background:linear-gradient(var(--org-line),rgba(214,182,110,.3));position:relative;flex:0 0 22px}
 .org-chart-branch{height:28px;width:2px}
 .org-chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;width:100%;position:relative;align-items:stretch;padding-top:12px}
+ .org-chart-office{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;position:relative;align-items:stretch;padding-top:12px}
+ .org-chart-office .org-chart-node{max-width:none;height:100%;position:relative}
+ .org-chart-office .org-chart-node:before{content:'';position:absolute;top:-13px;left:50%;height:13px;width:2px;background:var(--org-line)}
 .org-chart-grid:before{content:"";position:absolute;top:0;left:16.66%;right:16.66%;height:2px;background:var(--org-line);box-shadow:0 0 7px rgba(214,182,110,.22)}
 .org-chart-grid .org-chart-node{max-width:none;height:100%;position:relative}
 .org-chart-grid .org-chart-node:before{content:"";position:absolute;top:-13px;left:50%;height:13px;width:2px;background:var(--org-line)}
@@ -3069,7 +3073,7 @@ initializeApp();
 .org-chart-member-section .org-chart-node{max-width:none;width:100%}
 .org-chart-member-section .org-chart-title{justify-content:center}
 @media(min-width:900px){.org-chart-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.org-chart-top .org-chart-node{max-width:340px}}
-@media(max-width:640px){.org-chart{padding:14px 2px 18px}.org-chart-top{width:100%;gap:8px}.org-chart-node{max-width:100%;padding:10px 11px;border-radius:12px}.org-chart-grid{grid-template-columns:1fr;gap:10px;padding-top:0}.org-chart-grid:before,.org-chart-grid .org-chart-node:before{display:none}.org-chart-branch{height:20px}.org-chart-person img,.org-chart-avatar{width:32px;height:32px;flex-basis:32px}.org-chart-person strong{font-size:11px}}
+@media(max-width:640px){.org-chart{padding:14px 2px 18px}.org-chart-top{width:100%;gap:8px}.org-chart-node{max-width:100%;padding:10px 11px;border-radius:12px}.org-chart-grid{grid-template-columns:1fr;gap:10px;padding-top:0}.org-chart-office{grid-template-columns:1fr;gap:10px;padding-top:0}.org-chart-grid:before,.org-chart-grid .org-chart-node:before{display:none}.org-chart-branch{height:20px}.org-chart-person img,.org-chart-avatar{width:32px;height:32px;flex-basis:32px}.org-chart-person strong{font-size:11px}}
 
 
 /* Kartu pengumuman Rajawali */
