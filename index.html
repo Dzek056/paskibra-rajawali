@@ -2428,12 +2428,14 @@ async function loadMembershipStats(){const {data,error}=await supabaseClient.rpc
 let attendanceSummaryCache = [];
 function attendanceCell(value){return String(value??0).replace(/[\r\n]+/g,' ').trim();}
 async function loadAttendanceSummary(){
+ $('attendanceSummary').innerHTML='<div class="empty">Memuat rekap absensi...</div>';
  const {data,error}=await supabaseClient.rpc('get_attendance_summary');
- if(error){$('attendanceSummary').textContent=error.message;$('attendanceTotals').innerHTML='';return;}
+ if(error){attendanceSummaryCache=[];$('attendanceSummary').textContent='Gagal memuat rekap: '+error.message;$('attendanceTotals').innerHTML='';return false;}
  attendanceSummaryCache=data||[];
  const totals=attendanceSummaryCache.reduce((a,x)=>{['hadir','izin','sakit','terlambat','alpa'].forEach(k=>a[k]+=Number(x[k]||0));return a;},{hadir:0,izin:0,sakit:0,terlambat:0,alpa:0});
  $('attendanceTotals').innerHTML=[['Hadir',totals.hadir],['Izin',totals.izin],['Sakit',totals.sakit],['Terlambat',totals.terlambat],['Alpa',totals.alpa]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');
  $('attendanceSummary').innerHTML=attendanceSummaryCache.length?'<div class="table-wrap"><table><thead><tr><th>Kegiatan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Terlambat</th><th>Alpa</th></tr></thead><tbody>'+attendanceSummaryCache.map(x=>'<tr><td>'+escapeHTML(x.title)+'</td><td>'+attendanceCell(x.hadir)+'</td><td>'+attendanceCell(x.izin)+'</td><td>'+attendanceCell(x.sakit)+'</td><td>'+attendanceCell(x.terlambat)+'</td><td>'+attendanceCell(x.alpa)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada data absensi.</div>';
+ return attendanceSummaryCache.length>0;
 }
 function exportAttendanceCsv(){
  if(!attendanceSummaryCache.length)return alert('Belum ada data rekap untuk diunduh.');
@@ -2443,7 +2445,20 @@ function exportAttendanceCsv(){
  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rekap-absensi-paskibra-rajawali.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $('exportAttendanceCsv').addEventListener('click',exportAttendanceCsv);
-$('printAttendanceReport').addEventListener('click',()=>window.print());
+$('printAttendanceReport').addEventListener('click',async()=>{
+ const button=$('printAttendanceReport');
+ if(button.disabled)return;
+ button.disabled=true;const original=button.textContent;button.textContent='Menyiapkan PDF...';
+ try{
+  const hasData=await loadAttendanceSummary();
+  if(!hasData){alert('Belum ada data rekap absensi yang dapat dicetak. Pastikan data absensi sudah tersimpan.');return;}
+  document.body.classList.add('printing-attendance-report');
+  const cleanup=()=>document.body.classList.remove('printing-attendance-report');
+  window.addEventListener('afterprint',cleanup,{once:true});
+  window.print();
+ }catch(error){alert('Gagal menyiapkan PDF: '+(error?.message||'Terjadi kesalahan.'));}
+ finally{button.disabled=false;button.textContent=original;}
+});
 async function loadArchives(){const {data,error}=await supabaseClient.from('organization_archives').select('*').order('created_at',{ascending:false});if(error){$('archiveList').textContent=error.message;return;}$('archiveList').innerHTML=data?.length?data.map(x=>'<div class="list-item"><h3>'+escapeHTML(x.title)+'</h3><p>'+escapeHTML(x.description||'')+'</p><span class="badge">'+escapeHTML(x.category)+'</span>'+(x.file_url?'<p><a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka arsip</a></p>':'')+'</div>').join(''):'<div class="empty">Belum ada arsip.</div>';}
 $('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$('cancelArchive').onclick=()=>$('archiveFormCard').classList.add('hidden');
 $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
@@ -2695,6 +2710,31 @@ initializeApp();
     print-color-adjust:exact;
   }
   #printKta{display:none}
+  @page{size:A4 landscape;margin:12mm}
+  body.printing-attendance-report{background:#fff!important;color:#172033!important}
+  body.printing-attendance-report *{visibility:hidden!important}
+  body.printing-attendance-report #ktaCard{display:none!important;visibility:hidden!important}
+  body.printing-attendance-report #page-attendanceReport,
+  body.printing-attendance-report #page-attendanceReport *{visibility:visible!important}
+  body.printing-attendance-report #page-attendanceReport{
+    display:block!important;position:absolute!important;left:0!important;top:0!important;
+    width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+    background:#fff!important;color:#172033!important;overflow:visible!important
+  }
+  body.printing-attendance-report #page-attendanceReport .section-head{display:block!important;margin:0 0 16px!important}
+  body.printing-attendance-report #page-attendanceReport .section-head h2{font-size:20pt!important;color:#172033!important;margin:0 0 5px!important}
+  body.printing-attendance-report #page-attendanceReport .actions{display:none!important}
+  body.printing-attendance-report #attendanceTotals{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important;margin:0 0 14px!important}
+  body.printing-attendance-report #attendanceTotals .card{background:#f4f6f9!important;border:1px solid #d8dee8!important;box-shadow:none!important;padding:10px!important;color:#172033!important;break-inside:avoid}
+  body.printing-attendance-report #attendanceTotals .muted{color:#526174!important}
+  body.printing-attendance-report #attendanceTotals .stat-number{font-size:20pt!important;color:#172033!important}
+  body.printing-attendance-report #page-attendanceReport .card{background:#fff!important;border:1px solid #d8dee8!important;box-shadow:none!important;padding:12px!important;color:#172033!important}
+  body.printing-attendance-report #page-attendanceReport .table-wrap{overflow:visible!important}
+  body.printing-attendance-report #page-attendanceReport table{width:100%!important;border-collapse:collapse!important;font-size:9pt!important;color:#172033!important}
+  body.printing-attendance-report #page-attendanceReport th{background:#172b45!important;color:#f4d58b!important}
+  body.printing-attendance-report #page-attendanceReport th,
+  body.printing-attendance-report #page-attendanceReport td{border:1px solid #cbd3df!important;padding:8px!important;text-align:left!important}
+  body.printing-attendance-report #page-attendanceReport tr{break-inside:avoid}
 }
 
 /* Bagan organisasi — Royal Premium compact */
