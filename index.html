@@ -1147,7 +1147,7 @@ a{color:#e6b7a8}
 </section>
     <section id="page-notifications" class="page-section"><div class="section-head"><h2>Notifikasi</h2></div><div id="notificationAdminCard" class="card hidden"><h3>Kirim Notifikasi ke Semua Anggota</h3><form id="notificationForm"><div class="form-group"><label>Judul notifikasi</label><input id="notificationTitle" maxlength="120" required placeholder="Contoh: Informasi latihan"></div><div class="form-group"><label>Isi pesan</label><textarea id="notificationMessage" maxlength="2000" required placeholder="Tulis informasi untuk anggota..."></textarea></div><div class="form-group"><label>Jenis notifikasi</label><select id="notificationType"><option value="info">Informasi</option><option value="pengumuman">Pengumuman</option><option value="kegiatan">Kegiatan</option><option value="penting">Penting</option></select></div><div class="form-group"><label>Tautan tujuan (opsional)</label><input id="notificationUrl" type="url" placeholder="https://..."></div><button class="btn" id="sendNotificationBtn" type="submit">Kirim ke Semua Anggota</button><div id="notificationAdminMessage" class="message hidden"></div></form></div><div id="notificationList"></div></section>
     <section id="page-archives" class="page-section"><div class="section-head"><h2>Arsip Organisasi</h2><button id="addArchiveBtn" class="btn hidden">+ Tambah Arsip</button></div><div id="archiveFormCard" class="card hidden"><form id="archiveForm"><div class="form-group"><label>Judul</label><input id="archiveTitle" required></div><div class="form-group"><label>Keterangan</label><textarea id="archiveDescription"></textarea></div><div class="form-group"><label>Kategori</label><select id="archiveCategory"><option>Dokumen</option><option>Surat</option><option>Foto</option><option>Laporan</option></select></div><div class="form-group"><label>File</label><input id="archiveFile" type="file"></div><button class="btn">Simpan</button><button class="btn btn-secondary" type="button" id="cancelArchive">Batal</button></form></div><div id="archiveList"></div></section>
-    <section id="page-statistics" class="page-section"><div class="section-head"><h2>Statistik Keanggotaan</h2></div><div id="membershipStats" class="grid"></div><div class="section-head" style="margin-top:24px"><h2>Statistik Absensi Anggota</h2><button class="btn btn-secondary" id="exportMemberAttendance" type="button">Unduh CSV</button></div><div class="card"><div id="memberAttendanceStats">Memuat statistik absensi...</div></div></section>
+    <section id="page-statistics" class="page-section"><div class="attendance-print-letterhead"><img src="logo.png" alt="Logo Paskibra Rajawali"><div class="attendance-letterhead-copy"><h2>MADRASAH TSANAWIYAH NEGERI 1 CIANJUR</h2><h3>UNIT KEGIATAN SISWA</h3><h1>PASUKAN PENGIBAR BENDERA</h1><p>Sekretariat: Jl. Raya Sindanglaya No. 29, Ds. Cipendawa, Kec. Pacet – Cianjur. Telp. (0263) 517676</p></div></div><div class="attendance-print-rule"></div><div class="section-head"><h2>Statistik Keanggotaan</h2><button class="btn" id="printMemberStatistics" type="button">Unduh PDF Statistik</button></div><div id="membershipStats" class="grid"></div><div class="section-head" style="margin-top:24px"><h2>Statistik Absensi Anggota</h2><div class="actions"><button class="btn btn-secondary" id="exportMemberAttendance" type="button">Unduh CSV</button></div></div><div class="card"><div id="memberAttendanceStats">Memuat statistik absensi...</div></div><div class="attendance-print-signatures"><p>Cianjur, ____________________</p><div><section><strong>Pelatih</strong><span></span><small>( ____________________ )</small></section><section><strong>Ketua</strong><span></span><small>( ____________________ )</small></section><section><strong>Wakil Ketua</strong><span></span><small>( ____________________ )</small></section></div></div></section>
     <section id="page-attendanceReport" class="page-section"><div class="attendance-print-letterhead"><img src="logo.png" alt="Logo Paskibra Rajawali"><div class="attendance-letterhead-copy"><h2>MADRASAH TSANAWIYAH NEGERI 1 CIANJUR</h2><h3>UNIT KEGIATAN SISWA</h3><h1>PASUKAN PENGIBAR BENDERA</h1><p>Sekretariat: Jl. Raya Sindanglaya No. 29, Ds. Cipendawa, Kec. Pacet – Cianjur. Telp. (0263) 517676</p></div></div><div class="attendance-print-rule"></div><div class="section-head"><h2>Rekapitulasi Absensi</h2><div class="actions"><button class="btn btn-secondary" id="exportAttendanceCsv" type="button">Unduh CSV</button><button class="btn" id="printAttendanceReport" type="button">Unduh PDF</button></div></div><div id="attendanceTotals" class="grid"></div><div class="card"><div id="attendanceSummary"></div></div><div class="attendance-print-signatures"><p>Cianjur, ____________________</p><div><section><strong>Pelatih</strong><span></span><small>( ____________________ )</small></section><section><strong>Ketua</strong><span></span><small>( ____________________ )</small></section><section><strong>Wakil Ketua</strong><span></span><small>( ____________________ )</small></section></div></div></section>
     <!-- DATA ANGGOTA -->
     <section id="page-members" class="page-section">
@@ -2424,17 +2424,45 @@ $('exportMemberAttendance').addEventListener('click',()=>{
  const csv='\uFEFF'+[cols,...memberAttendanceCache.map(x=>keys.map(k=>x[k]??0))].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='statistik-absensi-anggota-rajawali.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
+$('printMemberStatistics').addEventListener('click',async()=>{
+ const button=$('printMemberStatistics'),original=button.textContent;button.disabled=true;button.textContent='Menyiapkan PDF...';
+ try{
+  await loadMembershipStats();await loadMemberAttendanceStats();
+  if(!memberAttendanceCache.length){alert('Belum ada data statistik absensi anggota yang dapat dicetak.');return;}
+  document.body.classList.add('printing-member-statistics');
+  window.addEventListener('afterprint',()=>document.body.classList.remove('printing-member-statistics'),{once:true});
+  window.print();
+ }catch(error){alert('Gagal menyiapkan PDF statistik: '+(error?.message||'Terjadi kesalahan.'));}
+ finally{button.disabled=false;button.textContent=original;}
+});
+
 async function loadMembershipStats(){const {data,error}=await supabaseClient.rpc('get_membership_stats');if(error){$('membershipStats').textContent=error.message;return;}const x=data?.[0];if(!x)return;$('membershipStats').innerHTML=[['Total anggota',x.total_members],['Disetujui',x.approved_members],['Menunggu',x.pending_members],['Nonaktif',x.inactive_members],['Ditolak',x.rejected_members]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');}
 let attendanceSummaryCache = [];
 function attendanceCell(value){return String(value??0).replace(/[\r\n]+/g,' ').trim();}
+let attendanceDetailCache=[];
 async function loadAttendanceSummary(){
  $('attendanceSummary').innerHTML='<div class="empty">Memuat rekap absensi...</div>';
  const {data,error}=await supabaseClient.rpc('get_attendance_summary');
- if(error){attendanceSummaryCache=[];$('attendanceSummary').textContent='Gagal memuat rekap: '+error.message;$('attendanceTotals').innerHTML='';return false;}
+ if(error){attendanceSummaryCache=[];attendanceDetailCache=[];$('attendanceSummary').textContent='Gagal memuat rekap: '+error.message;$('attendanceTotals').innerHTML='';return false;}
  attendanceSummaryCache=data||[];
  const totals=attendanceSummaryCache.reduce((a,x)=>{['hadir','izin','sakit','terlambat','alpa'].forEach(k=>a[k]+=Number(x[k]||0));return a;},{hadir:0,izin:0,sakit:0,terlambat:0,alpa:0});
  $('attendanceTotals').innerHTML=[['Hadir',totals.hadir],['Izin',totals.izin],['Sakit',totals.sakit],['Terlambat',totals.terlambat],['Alpa',totals.alpa]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');
- $('attendanceSummary').innerHTML=attendanceSummaryCache.length?'<div class="table-wrap"><table><thead><tr><th>Kegiatan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Terlambat</th><th>Alpa</th></tr></thead><tbody>'+attendanceSummaryCache.map(x=>'<tr><td>'+escapeHTML(x.title)+'</td><td>'+attendanceCell(x.hadir)+'</td><td>'+attendanceCell(x.izin)+'</td><td>'+attendanceCell(x.sakit)+'</td><td>'+attendanceCell(x.terlambat)+'</td><td>'+attendanceCell(x.alpa)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada data absensi.</div>';
+ let detailError=null;
+ const {data:records,error:recordsError}=await supabaseClient.from('attendance').select('user_id,status,created_at,note,schedule_id').order('created_at',{ascending:false}).limit(5000);
+ if(recordsError){detailError=recordsError.message;attendanceDetailCache=[];}else{
+  const rows=records||[],userIds=[...new Set(rows.map(x=>x.user_id).filter(Boolean))],scheduleIds=[...new Set(rows.map(x=>x.schedule_id).filter(Boolean))];
+  const [{data:profiles,error:profileError},{data:schedules,error:scheduleError}]=await Promise.all([
+   userIds.length?supabaseClient.from('profiles').select('id,full_name,angkatan').in('id',userIds):Promise.resolve({data:[],error:null}),
+   scheduleIds.length?supabaseClient.from('schedules').select('id,title,starts_at').in('id',scheduleIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(profileError||scheduleError){detailError=(profileError||scheduleError).message;attendanceDetailCache=[];}else{
+   const pm=new Map((profiles||[]).map(x=>[x.id,x])),sm=new Map((schedules||[]).map(x=>[x.id,x]));
+   attendanceDetailCache=rows.map(x=>({name:pm.get(x.user_id)?.full_name||'Nama tidak tersedia',angkatan:pm.get(x.user_id)?.angkatan||'-',status:x.status||'-',created_at:x.created_at,note:x.note||'',title:sm.get(x.schedule_id)?.title||'Kegiatan'}));
+  }
+ }
+ const summaryTable=attendanceSummaryCache.length?'<h3>Ringkasan per Kegiatan</h3><div class="table-wrap"><table><thead><tr><th>Kegiatan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Terlambat</th><th>Alpa</th></tr></thead><tbody>'+attendanceSummaryCache.map(x=>'<tr><td>'+escapeHTML(x.title)+'</td><td>'+attendanceCell(x.hadir)+'</td><td>'+attendanceCell(x.izin)+'</td><td>'+attendanceCell(x.sakit)+'</td><td>'+attendanceCell(x.terlambat)+'</td><td>'+attendanceCell(x.alpa)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada data absensi.</div>';
+ const detailTable=attendanceDetailCache.length?'<h3 style="margin-top:20px">Rincian Kehadiran Anggota</h3><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama Anggota</th><th>Angkatan</th><th>Kegiatan</th><th>Status</th><th>Tanggal</th><th>Keterangan</th></tr></thead><tbody>'+attendanceDetailCache.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.angkatan)+'</td><td>'+escapeHTML(x.title)+'</td><td>'+escapeHTML(x.status)+'</td><td>'+escapeHTML(formatDate(x.created_at))+'</td><td>'+escapeHTML(x.note||'-')+'</td></tr>').join('')+'</tbody></table></div>':(detailError?'<p class="muted">Rincian nama belum dapat dimuat: '+escapeHTML(detailError)+'</p>':'<p class="muted">Belum ada rincian kehadiran anggota.</p>');
+ $('attendanceSummary').innerHTML=summaryTable+detailTable;
  return attendanceSummaryCache.length>0;
 }
 function exportAttendanceCsv(){
@@ -2737,6 +2765,26 @@ initializeApp();
   body.printing-attendance-report #page-attendanceReport tr{break-inside:avoid}
 }
 
+/* Cetak statistik anggota dengan kop surat */
+@media print{
+ body.printing-member-statistics{background:#fff!important;color:#172033!important}
+ body.printing-member-statistics *{visibility:hidden!important}
+ body.printing-member-statistics #page-statistics,body.printing-member-statistics #page-statistics *{visibility:visible!important}
+ body.printing-member-statistics #page-statistics{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important;color:#172033!important;overflow:visible!important}
+ body.printing-member-statistics #page-statistics .section-head{display:block!important;margin:0 0 12px!important}
+ body.printing-member-statistics #page-statistics .section-head h2{font-size:16pt!important;color:#172033!important}
+ body.printing-member-statistics #page-statistics .actions,body.printing-member-statistics #page-statistics button{display:none!important}
+ body.printing-member-statistics #membershipStats{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important;margin-bottom:18px!important}
+ body.printing-member-statistics #membershipStats .card{background:#f4f6f9!important;border:1px solid #d8dee8!important;box-shadow:none!important;color:#172033!important;padding:9px!important;break-inside:avoid}
+ body.printing-member-statistics #membershipStats .muted{color:#526174!important}
+ body.printing-member-statistics #membershipStats .stat-number{font-size:19pt!important;color:#172033!important}
+ body.printing-member-statistics #page-statistics .card{background:#fff!important;border:1px solid #d8dee8!important;box-shadow:none!important;color:#172033!important;padding:10px!important}
+ body.printing-member-statistics #page-statistics .table-wrap{overflow:visible!important}
+ body.printing-member-statistics #page-statistics table{width:100%!important;border-collapse:collapse!important;font-size:8.5pt!important;color:#172033!important}
+ body.printing-member-statistics #page-statistics th{background:#172b45!important;color:#f4d58b!important}
+ body.printing-member-statistics #page-statistics th,body.printing-member-statistics #page-statistics td{border:1px solid #cbd3df!important;padding:6px!important;text-align:left!important}
+ body.printing-member-statistics #page-statistics tr{break-inside:avoid}
+}
 /* Kop surat dan pengesahan khusus cetak rekap absensi */
 .attendance-print-letterhead,.attendance-print-rule,.attendance-print-signatures{display:none}
 @media print{
