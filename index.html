@@ -802,11 +802,9 @@ a{color:#e6b7a8}
     <button class="nav-btn" data-page="kta"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16c.8-1.5 4.2-1.5 5 0M14 10h4M14 14h4"/></svg></span>Kartu Anggota</button>
     <button class="nav-btn" data-page="attendance"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8M9 3h6v3H9z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="m8 13 2.5 2.5L16 10"/></svg></span>Absensi</button>
     <button class="nav-btn" data-page="schedules"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg></span>Jadwal / Kegiatan</button>
-    <button class="nav-btn" data-page="announcements"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-2-4M21 9v5"/></svg></span>Pengumuman</button>
     <button class="nav-btn" data-page="materials"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 4.5v17M8 6h8M8 10h8M8 14h6"/></svg></span>Materi</button>
     <button class="nav-btn" data-page="organization">♙ &nbsp; Struktur Organisasi</button>
     <button id="orgAdminNav" class="nav-btn hidden" data-page="orgAdmin">⚙ &nbsp; Pengisian Struktur</button>
-    <button class="nav-btn" data-page="notifications">♢ &nbsp; Notifikasi <span id="notificationBadge" class="badge" style="display:none;margin-left:6px">0</span></button>
     <button class="nav-btn" data-page="archives"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2H21v10H3z"/><path d="M3 7.5V5h7l2 2h3"/></svg></span>Arsip Organisasi</button>
     <div id="staffNav" class="hidden">
       <div class="nav-label">PENGELOLAAN</div>
@@ -1165,7 +1163,6 @@ a{color:#e6b7a8}
 <div class="section-head"><h2>Bagan Organisasi</h2><span id="activePeriodLabel" class="badge gold"></span></div>
 <div class="card"><div id="organizationList">Memuat bagan...</div></div>
 </section>
-    <section id="page-notifications" class="page-section"><div class="section-head"><h2>Notifikasi</h2></div><div id="notificationAdminCard" class="card hidden"><h3>Kirim Notifikasi ke Semua Anggota</h3><form id="notificationForm"><div class="form-group"><label>Judul notifikasi</label><input id="notificationTitle" maxlength="120" required placeholder="Contoh: Informasi latihan"></div><div class="form-group"><label>Isi pesan</label><textarea id="notificationMessage" maxlength="2000" required placeholder="Tulis informasi untuk anggota..."></textarea></div><div class="form-group"><label>Jenis notifikasi</label><select id="notificationType"><option value="info">Informasi</option><option value="pengumuman">Pengumuman</option><option value="kegiatan">Kegiatan</option><option value="penting">Penting</option></select></div><div class="form-group"><label>Tautan tujuan (opsional)</label><input id="notificationUrl" type="url" placeholder="https://..."></div><button class="btn" id="sendNotificationBtn" type="submit">Kirim ke Semua Anggota</button><div id="notificationAdminMessage" class="message hidden"></div></form></div><div id="notificationList"></div></section>
     <section id="page-archives" class="page-section"><div class="section-head"><h2>Arsip Organisasi</h2><button id="addArchiveBtn" class="btn hidden">+ Tambah Arsip</button></div><div id="archiveFormCard" class="card hidden"><form id="archiveForm"><div class="form-group"><label>Judul</label><input id="archiveTitle" required></div><div class="form-group"><label>Keterangan</label><textarea id="archiveDescription"></textarea></div><div class="form-group"><label>Kategori</label><select id="archiveCategory"><option>Dokumen</option><option>Surat</option><option>Foto</option><option>Laporan</option></select></div><div class="form-group"><label>File</label><input id="archiveFile" type="file"></div><button class="btn">Simpan</button><button class="btn btn-secondary" type="button" id="cancelArchive">Batal</button></form></div><div id="archiveList"></div></section>
     <section id="page-statistics" class="page-section"><div class="attendance-print-letterhead"><img src="logo.png" alt="Logo Paskibra Rajawali"><div class="attendance-letterhead-copy"><h2>MADRASAH TSANAWIYAH NEGERI 1 CIANJUR</h2><h3>UNIT KEGIATAN SISWA</h3><h1>PASUKAN PENGIBAR BENDERA</h1><p>Sekretariat: Jl. Raya Sindanglaya No. 29, Ds. Cipendawa, Kec. Pacet – Cianjur. Telp. (0263) 517676</p></div></div><div class="attendance-print-rule"></div><div class="section-head"><h2>Statistik Keanggotaan</h2><button class="btn" id="printMemberStatistics" type="button">Unduh PDF Statistik</button></div><div id="membershipStats" class="grid"></div><div class="section-head" style="margin-top:24px"><h2>Statistik Absensi Anggota</h2><div class="actions"><button class="btn btn-secondary" id="exportMemberAttendance" type="button">Unduh CSV</button></div></div><div class="card"><div id="memberAttendanceStats">Memuat statistik absensi...</div></div><div class="attendance-print-signatures"><p>Cianjur, ____________________</p><div><section><strong>Pelatih</strong><span></span><small>( ____________________ )</small></section><section><strong>Ketua</strong><span></span><small>( ____________________ )</small></section><section><strong>Wakil Ketua</strong><span></span><small>( ____________________ )</small></section></div></div></section>
     <section id="page-attendanceReport" class="page-section"><div class="attendance-print-letterhead"><img src="logo.png" alt="Logo Paskibra Rajawali"><div class="attendance-letterhead-copy"><h2>MADRASAH TSANAWIYAH NEGERI 1 CIANJUR</h2><h3>UNIT KEGIATAN SISWA</h3><h1>PASUKAN PENGIBAR BENDERA</h1><p>Sekretariat: Jl. Raya Sindanglaya No. 29, Ds. Cipendawa, Kec. Pacet – Cianjur. Telp. (0263) 517676</p></div></div><div class="attendance-print-rule"></div><div class="section-head"><h2>Rekapitulasi Absensi</h2><div class="actions"><button class="btn btn-secondary" id="exportAttendanceCsv" type="button">Unduh CSV</button><button class="btn" id="printAttendanceReport" type="button">Unduh PDF</button></div></div><div class="card attendance-filter-card"><h3>Filter Rekap Absensi</h3><div class="form-grid"><div class="form-group"><label for="attendanceFilterDate">Tanggal kegiatan</label><input id="attendanceFilterDate" type="date"></div><div class="form-group"><label for="attendanceFilterSchedule">Kegiatan</label><select id="attendanceFilterSchedule"><option value="">Semua kegiatan</option></select></div><div class="form-group"><label for="attendanceFilterStatus">Status kehadiran</label><select id="attendanceFilterStatus"><option value="">Semua status</option><option value="hadir">Hadir</option><option value="izin">Izin</option><option value="sakit">Sakit</option><option value="terlambat">Terlambat</option><option value="alpa">Alpa</option></select></div></div><div class="actions"><button class="btn btn-secondary" id="resetAttendanceFilters" type="button">Reset Filter</button></div></div><div id="attendanceTotals" class="grid"></div><div class="card"><div id="attendanceSummary"></div></div><div class="attendance-print-signatures"><p>Cianjur, ____________________</p><div><section><strong>Pelatih</strong><span></span><small>( ____________________ )</small></section><section><strong>Ketua</strong><span></span><small>( ____________________ )</small></section><section><strong>Wakil Ketua</strong><span></span><small>( ____________________ )</small></section></div></div></section>
@@ -1175,7 +1172,6 @@ a{color:#e6b7a8}
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
   <div class="card"><h3>Log Aktivitas Administrator</h3><p class="muted small">Catatan aktivitas penting yang dilakukan pengurus.</p><button class="btn btn-secondary" id="loadAdminAudit">Muat Log Aktivitas</button><div id="adminAuditList"></div></div>
   <div class="card"><h3>Pusat Kontrol Absensi</h3><p class="muted small">Pantau status kegiatan dan buka pengaturan absensi.</p><button class="btn btn-secondary" id="openAttendanceControl">Buka Jadwal & Kontrol Absensi</button></div>
-  <div class="card"><h3>Notifikasi Otomatis</h3><p class="muted small">Pengingat jadwal, pengumuman, dan batas waktu absensi akan dikelola melalui pusat notifikasi.</p><button class="btn btn-secondary" id="openNotificationCenter">Buka Notifikasi</button></div>
   <div class="card"><h3>Administrasi Surat</h3><form id="orgLetterForm"><div class="form-group"><label>Jenis surat</label><select id="orgLetterType"><option>Surat Masuk</option><option>Surat Keluar</option></select></div><div class="form-group"><label>Nomor surat</label><input id="orgLetterNumber" required></div><div class="form-group"><label>Tanggal</label><input id="orgLetterDate" type="date" required></div><div class="form-group"><label>Perihal</label><input id="orgLetterSubject" required></div><div class="form-group"><label>Catatan</label><textarea id="orgLetterNotes"></textarea></div><div class="form-group"><label>Dokumen (PDF/DOC/DOCX)</label><input id="orgLetterFile" type="file" accept=".pdf,.doc,.docx"></div><button class="btn" type="submit">Simpan Surat</button></form><div id="orgLetterList"></div></div>
   <div class="card"><h3>Riwayat Prestasi Anggota</h3><form id="memberAchievementForm"><div class="form-group"><label>Anggota</label><select id="achievementMember" required></select></div><div class="form-group"><label>Nama lomba / kegiatan</label><input id="achievementEvent" required></div><div class="form-group"><label>Hasil / penghargaan</label><input id="achievementResult" required></div><div class="form-group"><label>Tanggal</label><input id="achievementDate" type="date" required></div><div class="form-group"><label>Catatan</label><textarea id="achievementNotes"></textarea></div><div class="form-group"><label>Sertifikat (PDF/gambar)</label><input id="achievementFile" type="file" accept=".pdf,.png,.jpg,.jpeg"></div><button class="btn" type="submit">Simpan Prestasi</button></form><div id="memberAchievementList"></div></div>
   <div class="card"><h3>Pusat Backup Data</h3><p>Backup database dan Storage harus dilakukan melalui fasilitas pencadangan Supabase atau proses ekspor yang memiliki akses aman. Portal tidak menyediakan tombol unduh database penuh dari browser.</p><ol><li>Cadangkan database dan file Storage secara terpisah.</li><li>Simpan salinan di lokasi yang aksesnya dibatasi.</li><li>Uji pemulihan pada proyek uji sebelum digunakan.</li></ol><a href="https://supabase.com/dashboard/project/_/settings/infrastructure" target="_blank" rel="noopener">Buka pengaturan infrastruktur Supabase</a></div>
@@ -1560,7 +1556,6 @@ async function openDashboard(user) {
   setupRoleMenus();
   showPage('home');
   await loadHome();
-  await loadNotifications();
 }
 
 function renderProfile() {
@@ -1744,7 +1739,6 @@ const pageNames = {
   schedules:'Jadwal',
   announcements:'Pengumuman',
   materials:'Materi',
-  organization:'Bagan Organisasi', orgAdmin:'Pengisian Struktur', notifications:'Notifikasi', archives:'Arsip Organisasi',
   statistics:'Statistik Anggota', attendanceReport:'Rekap Absensi',
   finance:'Keuangan Bendahara',
   members:'Data Anggota',
@@ -1782,7 +1776,6 @@ function showPage(page) {
   if (page === 'members') loadMembers();
   if (page === 'organization') loadOrganization();
   if (page === 'orgAdmin') loadOrgAdminData();
-  if (page === 'notifications') loadNotifications();
   if (page === 'archives') loadArchives();
   if (page === 'adminCenter') loadAdminCenter();
   if (page === 'statistics') { loadMembershipStats(); loadMemberAttendanceStats(); }
@@ -2488,32 +2481,6 @@ $('orgPositionForm').addEventListener('submit',async e=>{e.preventDefault();if(!
 function toggleOrgPositionDetail(){const selected=orgPositionsCache.find(x=>x.id===$('orgPositionSelect')?.value);const name=selected?.name||'';const wrap=$('orgPositionDetailWrap');if(wrap)wrap.classList.toggle('hidden',!['Bendahara','Sekretaris','Lainnya'].includes(name));}
 $('orgPositionSelect').addEventListener('change',toggleOrgPositionDetail);
 $('orgAssignForm').addEventListener('submit',async e=>{e.preventDefault();if(!canManageOrganization())return;const period=orgPeriodsCache.find(x=>x.is_active);if(!period)return showOrgAdminMessage('Buat atau aktifkan periode terlebih dahulu.');const selected=orgPositionsCache.find(x=>x.id===$('orgPositionSelect').value);const detail=$('orgPositionDetail').value.trim();if(selected?.name==='Lainnya'&&!detail)return showOrgAdminMessage('Jabatan Lainnya wajib diisi.');const {error}=await supabaseClient.rpc('manage_assign_org_member_v2',{p_period_id:period.id,p_position_id:$('orgPositionSelect').value,p_profile_id:$('orgMemberSelect').value,p_position_detail:detail||null,p_start_date:$('orgAssignDate').value||new Date().toISOString().slice(0,10)});if(error)return showOrgAdminMessage(error.message);$('orgAssignForm').reset();toggleOrgPositionDetail();await loadOrganization();showOrgAdminMessage('Anggota berhasil ditempatkan.','success');});
-async function loadNotifications(){
- $('notificationAdminCard').classList.toggle('hidden',!canManageOrganization());
- const {data,error}=await supabaseClient.rpc('get_my_notifications');
- if(error){$('notificationList').textContent=error.message;return;}
- const unreadCount=(data||[]).filter(n=>!n.is_read).length;
- const badge=$('notificationBadge');
- if(badge){badge.textContent=unreadCount>99?'99+':String(unreadCount);badge.style.display=unreadCount?'inline-flex':'none';}
- $('notificationList').innerHTML=data?.length?data.map(n=>'<div class="list-item"><div class="row between"><h3>'+escapeHTML(n.title)+'</h3><span class="badge">'+(n.is_read?'Dibaca':'Baru')+'</span></div><p>'+escapeHTML(n.message)+'</p><div class="meta">'+escapeHTML(formatDate(n.created_at))+'</div>'+(n.is_read?'':'<button class="btn btn-secondary notification-read-btn" data-id="'+escapeHTML(n.id)+'">Tandai dibaca</button>')+'</div>').join(''):'<div class="empty">Belum ada notifikasi.</div>';
- document.querySelectorAll('.notification-read-btn').forEach(btn=>btn.addEventListener('click',()=>markNotificationRead(btn.dataset.id)));
-}
-$('notificationForm').addEventListener('submit',async e=>{
- e.preventDefault();
- if(!canManageOrganization())return alert('Akses ditolak.');
- const title=$('notificationTitle').value.trim(),message=$('notificationMessage').value.trim(),targetUrl=$('notificationUrl').value.trim();
- if(!title||!message)return alert('Judul dan isi pesan wajib diisi.');
- if(targetUrl){try{const parsed=new URL(targetUrl);if(!['http:','https:'].includes(parsed.protocol))throw new Error();}catch(_){return alert('Tautan harus berupa URL http atau https yang valid.');}}
- const btn=$('sendNotificationBtn');btn.disabled=true;btn.textContent='Mengirim...';
- const {error}=await supabaseClient.from('notifications').insert({recipient_id:null,title,message,notification_type:$('notificationType').value,target_url:targetUrl||null,created_by:currentUser.id});
- btn.disabled=false;btn.textContent='Kirim ke Semua Anggota';
- const notice=$('notificationAdminMessage');
- if(error){notice.textContent='Gagal mengirim: '+error.message;notice.className='message error';return;}
- notice.textContent='Notifikasi berhasil dikirim ke seluruh anggota.';notice.className='message success';
- $('notificationForm').reset();await loadNotifications();
-});
-async function markNotificationRead(id){const {error}=await supabaseClient.rpc('mark_notification_read',{target_notification_id:id});if(error)return alert(error.message);loadNotifications();}
-window.markNotificationRead=markNotificationRead;
 let memberAttendanceCache=[];
 async function loadMemberAttendanceStats(){
  const el=$('memberAttendanceStats');
@@ -2749,7 +2716,6 @@ $('memberAchievementForm').addEventListener('submit',async e=>{
 });
 $('loadAdminAudit').addEventListener('click',loadAdminAudit);
 $('openAttendanceControl').addEventListener('click',()=>showPage('schedules'));
-$('openNotificationCenter').addEventListener('click',()=>showPage('notifications'));
 async function loadArchives(){const {data,error}=await supabaseClient.from('organization_archives').select('*').order('created_at',{ascending:false});if(error){$('archiveList').textContent=error.message;return;}$('archiveList').innerHTML=data?.length?data.map(x=>'<div class="list-item"><h3>'+escapeHTML(x.title)+'</h3><p>'+escapeHTML(x.description||'')+'</p><span class="badge">'+escapeHTML(x.category)+'</span>'+(x.file_url?'<p><a href="'+escapeHTML(x.file_url)+'" target="_blank" rel="noopener">Buka arsip</a></p>':'')+'</div>').join(''):'<div class="empty">Belum ada arsip.</div>';}
 $('addArchiveBtn').onclick=()=>$('archiveFormCard').classList.toggle('hidden');$('cancelArchive').onclick=()=>$('archiveFormCard').classList.add('hidden');
 $('archiveForm').addEventListener('submit',async e=>{e.preventDefault();if(!isContentManager())return alert('Akses ditolak.');const f=$('archiveFile').files[0];if(f&&f.size>15*1024*1024)return alert('Maksimal 15 MB.');let url=null,name=null;if(f){const p='archives/'+currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await supabaseClient.storage.from('portal-media').upload(p,f);if(up.error)return alert(up.error.message);url=supabaseClient.storage.from('portal-media').getPublicUrl(p).data.publicUrl;name=f.name;}const {error}=await supabaseClient.from('organization_archives').insert({title:$('archiveTitle').value.trim(),description:$('archiveDescription').value.trim(),category:$('archiveCategory').value,file_url:url,file_name:name,created_by:currentUser.id});if(error)return alert(error.message);$('archiveForm').reset();$('archiveFormCard').classList.add('hidden');loadArchives();});
