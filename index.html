@@ -2633,10 +2633,51 @@ async function loadFinancePage(){
  window.financeRowsCache=data||[];
  const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
  $('financeTransactionList').innerHTML=window.financeRowsCache.length?
-  '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>'+
-  window.financeRowsCache.map(x=>'<tr><td>'+escapeHTML(x.transaction_date)+'</td><td>'+escapeHTML(x.transaction_type)+'</td><td>'+escapeHTML(x.category)+'</td><td>'+escapeHTML(x.description||'-')+'</td><td>'+money(x.amount)+'</td></tr>').join('')+
+  '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th><th>Bukti</th></tr></thead><tbody>'+
+  window.financeRowsCache.map(x=>'<tr><td>'+escapeHTML(x.transaction_date)+'</td><td>'+escapeHTML(x.transaction_type)+'</td><td>'+escapeHTML(x.category)+'</td><td>'+escapeHTML(x.description||'-')+'</td><td>'+money(x.amount)+'</td><td><button class="btn btn-secondary btn-sm" type="button" data-finance-receipt="'+escapeHTML(x.id)+'">Unduh Bukti PDF</button></td></tr>').join('')+
   '</tbody></table></div>':'<div class="empty">Belum ada transaksi keuangan.</div>';
 }
+function downloadFinanceReceipt(transactionId){
+ const item=(window.financeRowsCache||[]).find(x=>String(x.id)===String(transactionId));
+ if(!item)return alert('Data transaksi tidak ditemukan. Muat ulang riwayat transaksi.');
+ const rupiah=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(item.amount)||0);
+ const safe=value=>escapeHTML(String(value??'-'));
+ const type=String(item.transaction_type||'').toLowerCase()==='pemasukan'?'PEMASUKAN':'PENGELUARAN';
+ const receiptWindow=window.open('','_blank','width=800,height=900');
+ if(!receiptWindow)return alert('Izinkan pop-up untuk membuat bukti transaksi PDF.');
+ receiptWindow.document.open();
+ receiptWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Bukti Transaksi Rajawali</title><style>
+ @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:0}
+ .receipt{max-width:700px;margin:30px auto;border:1px solid #cbd5e1;padding:32px}
+ .head{text-align:center;border-bottom:3px double #172033;padding-bottom:18px;margin-bottom:24px}
+ .head h1{font-size:20px;margin:0 0 6px;letter-spacing:1px}.head p{margin:0;font-size:12px;color:#475569}
+ .tag{text-align:center;font-weight:bold;letter-spacing:2px;font-size:17px;margin:24px 0}
+ table{width:100%;border-collapse:collapse}td{padding:12px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+ td:first-child{width:35%;color:#475569}.amount{font-size:22px;font-weight:bold}
+ .sign{display:flex;justify-content:space-between;margin-top:65px;text-align:center}.sign div{width:42%}.sign span{display:block;margin-top:65px;border-top:1px solid #64748b;padding-top:8px}
+ .note{font-size:11px;color:#64748b;margin-top:28px;text-align:center}
+ @media print{body{margin:0}.receipt{margin:0;max-width:none;border:0;padding:0}}
+ </style></head><body><main class="receipt">
+ <header class="head"><h1>PASKIBRA RAJAWALI</h1><p>BUKTI TRANSAKSI KEUANGAN ORGANISASI</p></header>
+ <div class="tag">BUKTI ${type}</div>
+ <table>
+ <tr><td>Nomor transaksi</td><td>${safe(item.id)}</td></tr>
+ <tr><td>Tanggal transaksi</td><td>${safe(item.transaction_date)}</td></tr>
+ <tr><td>Jenis transaksi</td><td>${safe(item.transaction_type)}</td></tr>
+ <tr><td>Kategori</td><td>${safe(item.category)}</td></tr>
+ <tr><td>Keterangan</td><td>${safe(item.description||'-')}</td></tr>
+ <tr><td><strong>Nominal</strong></td><td class="amount">${rupiah}</td></tr>
+ </table>
+ <div class="sign"><div>Bendahara<span>( ____________________ )</span></div><div>Mengetahui<span>( ____________________ )</span></div></div>
+ <p class="note">Dokumen ini dibuat dari catatan transaksi Portal Paskibra Rajawali.</p>
+ </main><script>window.onload=()=>setTimeout(()=>window.print(),250);window.onafterprint=()=>window.close();</script></body></html>`);
+ receiptWindow.document.close();
+}
+$('financeTransactionList').addEventListener('click',event=>{
+ const button=event.target.closest('[data-finance-receipt]');
+ if(button)downloadFinanceReceipt(button.dataset.financeReceipt);
+});
+
 $('financeForm').addEventListener('submit',async event=>{
  event.preventDefault();
  if(!canManageFinance())return alert('Akses keuangan ditolak.');
