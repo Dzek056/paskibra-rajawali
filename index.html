@@ -1272,6 +1272,8 @@ function roleLabel(role) {
     pembina:'Pembina',
     ketua:'Ketua',
     wakil_ketua:'Wakil Ketua',
+    sekretaris:'Sekretaris',
+    bendahara:'Bendahara',
     anggota:'Anggota'
   })[normalized] || normalized || 'Anggota';
 }
@@ -1289,10 +1291,10 @@ function currentPosition() {
   return String(currentProfile?.organization_position_title || '').trim().toLowerCase();
 }
 function isSecretary() {
-  return ['sekretaris','sekertaris'].includes(currentPosition());
+  return ['sekretaris','sekertaris'].includes(currentPosition()) || currentRole() === 'sekretaris';
 }
 function isTreasurer() {
-  return currentPosition().startsWith('bendahara');
+  return currentPosition().startsWith('bendahara') || currentRole() === 'bendahara';
 }
 function canViewAttendanceReport() {
   return isContentManager() || isSecretary();
@@ -2747,6 +2749,8 @@ function renderMemberDirectory() {
                   <option value="wakil_ketua" ${m.role==='wakil_ketua'?'selected':''}>Wakil Ketua</option>
                   <option value="pembina" ${m.role==='pembina'?'selected':''}>Pembina</option>
                   <option value="pelatih" ${m.role==='pelatih'?'selected':''}>Pelatih</option>
+                  <option value="sekretaris" ${m.role==='sekretaris'?'selected':''}>Sekretaris</option>
+                  <option value="bendahara" ${m.role==='bendahara'?'selected':''}>Bendahara</option>
                 </select>
                 <button class="btn" onclick="changeMemberRole('${m.id}')">Ubah hak akses</button>
                 <button class="btn btn-danger" onclick="setMemberActive('${m.id}','inactive')">Nonaktifkan</button>
