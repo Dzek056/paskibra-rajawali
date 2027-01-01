@@ -1286,6 +1286,9 @@ function isScheduleManager() {
 function isContentManager() {
   return ['pelatih','pembina','ketua','wakil_ketua'].includes(currentRole());
 }
+function isAnnouncementManager() {
+  return isContentManager() || isSecretary();
+}
 function currentPosition() {
   return String(currentProfile?.organization_position_title || '').trim().toLowerCase();
 }
@@ -1674,7 +1677,7 @@ function setupRoleMenus() {
   $('orgAdminNav')?.classList.toggle('hidden', !canManageOrganization());
 
   $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
-  $('addAnnouncementBtn').classList.toggle('hidden',!isContentManager());
+  $('addAnnouncementBtn').classList.toggle('hidden',!isAnnouncementManager());
   $('addMediaBtn').classList.toggle('hidden',!isContentManager());
   $('addArchiveBtn').classList.toggle('hidden',!isContentManager());
 }
@@ -2215,7 +2218,7 @@ async function loadAnnouncements() {
       <div class="announcement-card-title"><span class="announcement-symbol" aria-hidden="true">✦</span><h3>${escapeHTML(a.title)}</h3></div>
       <p class="announcement-card-content">${escapeHTML(a.content)}</p>
       <div class="announcement-card-footer"><span>▣ ${escapeHTML(formatDate(a.created_at))}</span><span>Disiplin • Tanggung Jawab • Solidaritas</span></div>
-      ${isContentManager() ? `<div class="actions announcement-card-actions">
+      ${isAnnouncementManager() ? `<div class="actions announcement-card-actions">
         <button class="btn btn-danger" onclick="deleteAnnouncement('${a.id}')">Hapus</button>
       </div>`:''}
     </article>
@@ -2224,7 +2227,7 @@ async function loadAnnouncements() {
 
 $('announcementForm').addEventListener('submit',async event => {
   event.preventDefault();
-  if (!isContentManager()) return alert('Tidak memiliki izin.');
+  if (!isAnnouncementManager()) return alert('Tidak memiliki izin.');
 
   const {error} = await supabaseClient.from('announcements').insert({
     title:$('announcementTitle').value.trim(),
@@ -2241,7 +2244,7 @@ $('announcementForm').addEventListener('submit',async event => {
 });
 
 async function deleteAnnouncement(id) {
-  if (!isContentManager() || !confirm('Hapus pengumuman ini?')) return;
+  if (!isAnnouncementManager() || !confirm('Hapus pengumuman ini?')) return;
   const {error} = await supabaseClient.from('announcements').delete().eq('id',id);
   if (error) return alert(error.message);
   loadAnnouncements();
