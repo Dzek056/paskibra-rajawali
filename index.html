@@ -2437,52 +2437,55 @@ $('printMemberStatistics').addEventListener('click',async()=>{
 });
 
 async function loadMembershipStats(){const {data,error}=await supabaseClient.rpc('get_membership_stats');if(error){$('membershipStats').textContent=error.message;return;}const x=data?.[0];if(!x)return;$('membershipStats').innerHTML=[['Total anggota',x.total_members],['Disetujui',x.approved_members],['Menunggu',x.pending_members],['Nonaktif',x.inactive_members],['Ditolak',x.rejected_members]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');}
-let attendanceSummaryCache = [];
-function attendanceCell(value){return String(value??0).replace(/[\r\n]+/g,' ').trim();}
 let attendanceDetailCache=[];
 async function loadAttendanceSummary(){
- $('attendanceSummary').innerHTML='<div class="empty">Memuat rekap absensi...</div>';
- const {data,error}=await supabaseClient.rpc('get_attendance_summary');
- if(error){attendanceSummaryCache=[];attendanceDetailCache=[];$('attendanceSummary').textContent='Gagal memuat rekap: '+error.message;$('attendanceTotals').innerHTML='';return false;}
- attendanceSummaryCache=data||[];
- const totals=attendanceSummaryCache.reduce((a,x)=>{['hadir','izin','sakit','terlambat','alpa'].forEach(k=>a[k]+=Number(x[k]||0));return a;},{hadir:0,izin:0,sakit:0,terlambat:0,alpa:0});
- $('attendanceTotals').innerHTML=[['Hadir',totals.hadir],['Izin',totals.izin],['Sakit',totals.sakit],['Terlambat',totals.terlambat],['Alpa',totals.alpa]].map(a=>'<div class="card"><div class="muted small">'+a[0]+'</div><div class="stat-number">'+a[1]+'</div></div>').join('');
- let detailError=null;
- const {data:records,error:recordsError}=await supabaseClient.from('attendance').select('user_id,status,created_at,note,schedule_id').order('created_at',{ascending:false}).limit(5000);
- if(recordsError){detailError=recordsError.message;attendanceDetailCache=[];}else{
-  const rows=records||[],userIds=[...new Set(rows.map(x=>x.user_id).filter(Boolean))],scheduleIds=[...new Set(rows.map(x=>x.schedule_id).filter(Boolean))];
-  const [{data:profiles,error:profileError},{data:schedules,error:scheduleError}]=await Promise.all([
-   userIds.length?supabaseClient.from('profiles').select('id,full_name,angkatan').in('id',userIds):Promise.resolve({data:[],error:null}),
-   scheduleIds.length?supabaseClient.from('schedules').select('id,title,starts_at').in('id',scheduleIds):Promise.resolve({data:[],error:null})
-  ]);
-  if(profileError||scheduleError){detailError=(profileError||scheduleError).message;attendanceDetailCache=[];}else{
-   const pm=new Map((profiles||[]).map(x=>[x.id,x])),sm=new Map((schedules||[]).map(x=>[x.id,x]));
-   attendanceDetailCache=rows.map(x=>({name:pm.get(x.user_id)?.full_name||'Nama tidak tersedia',angkatan:pm.get(x.user_id)?.angkatan||'-',status:x.status||'-',created_at:x.created_at,note:x.note||'',title:sm.get(x.schedule_id)?.title||'Kegiatan'}));
-  }
+ $('attendanceSummary').innerHTML='<div class="empty">Memuat rekap absensi per anggota...</div>';
+ $('attendanceTotals').innerHTML='';
+ attendanceDetailCache=[];
+ let records=[],from=0,pageSize=1000;
+ while(true){
+  const {data,error}=await supabaseClient.from('attendance').select('user_id,status,created_at,attendance_date,note,schedule_id').order('created_at',{ascending:false}).range(from,from+pageSize-1);
+  if(error){$('attendanceSummary').textContent='Gagal memuat rincian absensi: '+error.message;return false;}
+  const batch=data||[];records=records.concat(batch);
+  if(batch.length<pageSize)break;
+  from+=pageSize;
  }
- const summaryTable=attendanceSummaryCache.length?'<h3>Ringkasan per Kegiatan</h3><div class="table-wrap"><table><thead><tr><th>Kegiatan</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Terlambat</th><th>Alpa</th></tr></thead><tbody>'+attendanceSummaryCache.map(x=>'<tr><td>'+escapeHTML(x.title)+'</td><td>'+attendanceCell(x.hadir)+'</td><td>'+attendanceCell(x.izin)+'</td><td>'+attendanceCell(x.sakit)+'</td><td>'+attendanceCell(x.terlambat)+'</td><td>'+attendanceCell(x.alpa)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada data absensi.</div>';
- const detailTable=attendanceDetailCache.length?'<h3 style="margin-top:20px">Rincian Kehadiran Anggota</h3><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama Anggota</th><th>Angkatan</th><th>Kegiatan</th><th>Status</th><th>Tanggal</th><th>Keterangan</th></tr></thead><tbody>'+attendanceDetailCache.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.angkatan)+'</td><td>'+escapeHTML(x.title)+'</td><td>'+escapeHTML(x.status)+'</td><td>'+escapeHTML(formatDate(x.created_at))+'</td><td>'+escapeHTML(x.note||'-')+'</td></tr>').join('')+'</tbody></table></div>':(detailError?'<p class="muted">Rincian nama belum dapat dimuat: '+escapeHTML(detailError)+'</p>':'<p class="muted">Belum ada rincian kehadiran anggota.</p>');
- $('attendanceSummary').innerHTML=summaryTable+detailTable;
- return attendanceSummaryCache.length>0;
+ if(!records.length){$('attendanceSummary').innerHTML='<div class="empty">Belum ada data absensi anggota.</div>';return false;}
+ const userIds=[...new Set(records.map(x=>x.user_id).filter(Boolean))],scheduleIds=[...new Set(records.map(x=>x.schedule_id).filter(Boolean))];
+ const profileMap=new Map(),scheduleMap=new Map();
+ for(let i=0;i<userIds.length;i+=200){
+  const {data,error}=await supabaseClient.from('profiles').select('id,full_name,angkatan').in('id',userIds.slice(i,i+200));
+  if(error){$('attendanceSummary').textContent='Gagal memuat nama anggota: '+error.message;return false;}
+  (data||[]).forEach(x=>profileMap.set(x.id,x));
+ }
+ for(let i=0;i<scheduleIds.length;i+=200){
+  const {data,error}=await supabaseClient.from('schedules').select('id,title,starts_at').in('id',scheduleIds.slice(i,i+200));
+  if(error){$('attendanceSummary').textContent='Gagal memuat nama kegiatan: '+error.message;return false;}
+  (data||[]).forEach(x=>scheduleMap.set(x.id,x));
+ }
+ attendanceDetailCache=records.map(x=>{const p=profileMap.get(x.user_id),s=scheduleMap.get(x.schedule_id);return {name:p?.full_name||'Nama tidak tersedia',angkatan:p?.angkatan||'-',title:s?.title||'Kegiatan tidak tersedia',status:x.status||'-',created_at:x.created_at,attendance_date:x.attendance_date,note:x.note||''};});
+ const totals={hadir:0,izin:0,sakit:0,terlambat:0,alpa:0};
+ attendanceDetailCache.forEach(x=>{const k=String(x.status||'').toLowerCase();if(Object.prototype.hasOwnProperty.call(totals,k))totals[k]++;});
+ $('attendanceTotals').innerHTML=[['Hadir',totals.hadir],['Izin',totals.izin],['Sakit',totals.sakit],['Terlambat',totals.terlambat],['Alpa',totals.alpa]].map(x=>'<div class="card"><div class="muted small">'+x[0]+'</div><div class="stat-number">'+x[1]+'</div></div>').join('');
+ $('attendanceSummary').innerHTML='<h3>Rincian Absensi Setiap Anggota</h3><p class="muted small">Setiap baris merupakan satu catatan absensi anggota. Data tidak digabung berdasarkan kegiatan.</p><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama Anggota</th><th>Angkatan</th><th>Kegiatan</th><th>Status</th><th>Tanggal</th><th>Keterangan</th></tr></thead><tbody>'+attendanceDetailCache.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.angkatan)+'</td><td>'+escapeHTML(x.title)+'</td><td>'+escapeHTML(x.status)+'</td><td>'+escapeHTML(formatDate(x.attendance_date||x.created_at))+'</td><td>'+escapeHTML(x.note||'-')+'</td></tr>').join('')+'</tbody></table></div>';
+ return attendanceDetailCache.length>0;
 }
 function exportAttendanceCsv(){
- if(!attendanceSummaryCache.length)return alert('Belum ada data rekap untuk diunduh.');
- const rows=[['Kegiatan','Hadir','Izin','Sakit','Terlambat','Alpa'],...attendanceSummaryCache.map(x=>[x.title,x.hadir,x.izin,x.sakit,x.terlambat,x.alpa])];
- const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
- const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
- const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rekap-absensi-paskibra-rajawali.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ if(!attendanceDetailCache.length)return alert('Belum ada data rincian absensi untuk diunduh.');
+ const rows=[['No.','Nama Anggota','Angkatan','Kegiatan','Status','Tanggal','Keterangan'],...attendanceDetailCache.map((x,i)=>[i+1,x.name,x.angkatan,x.title,x.status,formatDate(x.attendance_date||x.created_at),x.note||'-'])];
+ const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='rekap-absensi-per-anggota-paskibra-rajawali.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $('exportAttendanceCsv').addEventListener('click',exportAttendanceCsv);
 $('printAttendanceReport').addEventListener('click',async()=>{
- const button=$('printAttendanceReport');
- if(button.disabled)return;
+ const button=$('printAttendanceReport');if(button.disabled)return;
  button.disabled=true;const original=button.textContent;button.textContent='Menyiapkan PDF...';
  try{
   const hasData=await loadAttendanceSummary();
-  if(!hasData){alert('Belum ada data rekap absensi yang dapat dicetak. Pastikan data absensi sudah tersimpan.');return;}
+  if(!hasData){alert('Belum ada rincian absensi anggota yang dapat dicetak.');return;}
   document.body.classList.add('printing-attendance-report');
-  const cleanup=()=>document.body.classList.remove('printing-attendance-report');
-  window.addEventListener('afterprint',cleanup,{once:true});
+  window.addEventListener('afterprint',()=>document.body.classList.remove('printing-attendance-report'),{once:true});
   window.print();
  }catch(error){alert('Gagal menyiapkan PDF: '+(error?.message||'Terjadi kesalahan.'));}
  finally{button.disabled=false;button.textContent=original;}
