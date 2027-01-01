@@ -13,11 +13,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install PostgreSQL client and Storage dependency
+      - name: Install PostgreSQL client and Storage dependencies
         run: |
+          set -e
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-          npm install @supabase/supabase-js
+          npm install @supabase/supabase-js ws
       - name: Back up complete database
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
