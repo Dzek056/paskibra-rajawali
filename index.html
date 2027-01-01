@@ -2473,7 +2473,7 @@ async function loadAttendanceSummary(){
 function exportAttendanceCsv(){
  if(!attendanceDetailCache.length)return alert('Belum ada data rincian absensi untuk diunduh.');
  const rows=[['No.','Nama Anggota','Angkatan','Kegiatan','Status','Tanggal','Keterangan'],...attendanceDetailCache.map((x,i)=>[i+1,x.name,x.angkatan,x.title,x.status,formatDate(x.attendance_date||x.created_at),x.note||'-'])];
- const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+ const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='rekap-absensi-per-anggota-paskibra-rajawali.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
