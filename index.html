@@ -2428,7 +2428,7 @@ $('printMemberStatistics').addEventListener('click',async()=>{
  const button=$('printMemberStatistics'),original=button.textContent;button.disabled=true;button.textContent='Menyiapkan PDF...';
  try{
   await loadMembershipStats();await loadMemberAttendanceStats();
-  if(!memberAttendanceCache.length){alert('Belum ada data statistik absensi anggota yang dapat dicetak.');return;}
+  if(!$('membershipStats').textContent.trim()&&!memberAttendanceCache.length){alert('Belum ada data statistik yang dapat dicetak.');return;}
   document.body.classList.add('printing-member-statistics');
   window.addEventListener('afterprint',()=>document.body.classList.remove('printing-member-statistics'),{once:true});
   window.print();
