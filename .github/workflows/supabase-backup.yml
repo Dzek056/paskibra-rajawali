@@ -1,0 +1,37 @@
+name: Supabase Backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 19 * * *" # 02:17 WIB
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install storage backup dependency
+        run: npm install @supabase/supabase-js
+      - name: Dump database schema and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$SUPABASE_DB_URL" || (echo "Missing SUPABASE_DB_URL secret" && exit 1)
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f database.sql
+      - name: Back up Storage buckets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/backup-storage.mjs
+      - name: Upload encrypted-by-repository-private backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paskibra-rajawali-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 30
