@@ -17,7 +17,7 @@ create table if not exists public.attendance_reopen_delegations (
   revoked_by uuid references auth.users(id)
 );
 
-create index if not exists attendance_reopen_delegations_active_idx
+create unique index if not exists attendance_reopen_delegations_one_active_idx
   on public.attendance_reopen_delegations(delegate_user_id) where active;
 
 create table if not exists public.attendance_reopen_logs (
@@ -163,11 +163,11 @@ begin
   end if;
   if nullif(trim(grant_reason),'') is null then raise exception 'Alasan pemberian mandat wajib diisi.'; end if;
 
-  insert into public.attendance_reopen_delegations(delegate_user_id,granted_by,active)
-  values(target_user_id,auth.uid(),true);
-
   update public.attendance_reopen_delegations set active=false, revoked_at=now(), revoked_by=auth.uid()
   where delegate_user_id=target_user_id and active=true;
+
+  insert into public.attendance_reopen_delegations(delegate_user_id,granted_by,active)
+  values(target_user_id,auth.uid(),true);
 
   insert into public.attendance_delegation_logs(delegate_user_id,action,actor_user_id,reason)
   values(target_user_id,'granted',auth.uid(),trim(grant_reason));
@@ -207,10 +207,6 @@ begin
   if nullif(trim(reopen_reason),'') is null then raise exception 'Alasan pembukaan ulang wajib diisi.'; end if;
   if reopen_until is null or reopen_until <= now() then raise exception 'Waktu penutupan baru harus di masa depan.'; end if;
 
-  select id into coach_id from public.profiles
-  where status='approved' and lower(coalesce(role,''))='pelatih'
-  order by created_at asc limit 1;
-
   if exists (select 1 from public.profiles where id=auth.uid() and status='approved' and lower(coalesce(role,''))='pelatih') then
     coach_id := auth.uid();
   else
@@ -244,10 +240,8 @@ begin
   if nullif(trim(close_reason),'') is null then raise exception 'Alasan penutupan wajib diisi.'; end if;
   if not public.can_manage_attendance_reopen() then raise exception 'Tidak memiliki izin menutup absensi.'; end if;
 
-  select id into coach_id from public.profiles
-  where status='approved' and lower(coalesce(role,''))='pelatih'
-  order by created_at asc limit 1;
-  if exists(select 1 from public.profiles where id=auth.uid() and lower(coalesce(role,''))='pelatih') then coach_id:=auth.uid(); end if;
+  if exists(select 1 from public.profiles where id=auth.uid() and status='approved' and lower(coalesce(role,''))='pelatih') then coach_id:=auth.uid();
+  else select d.granted_by into coach_id from public.attendance_reopen_delegations d where d.delegate_user_id=auth.uid() and d.active=true order by d.created_at desc limit 1; end if;
 
   update public.schedules set attendance_reopened_until=now(), attendance_reopen_reason=null
   where id=target_schedule_id;
