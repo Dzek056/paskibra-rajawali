@@ -817,6 +817,15 @@ a{color:#e6b7a8}
       <button class="nav-btn" data-page="ktaVerify"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg></span>Verifikasi KTA</button>
       <button class="nav-btn" data-page="galleryAdmin">Kelola Foto Kegiatan</button>
     </div>
+
+    <div id="secretaryNav" class="hidden">
+      <div class="nav-label">SEKRETARIAT</div>
+      <button class="nav-btn" data-page="attendanceReport">Rekap Absensi</button>
+    </div>
+    <div id="financeNav" class="hidden">
+      <div class="nav-label">KEUANGAN</div>
+      <button class="nav-btn" data-page="finance">Keuangan Bendahara</button>
+    </div>
     <hr>
     <button id="logoutBtn" class="nav-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span>Keluar</button>
   </aside>
@@ -1172,6 +1181,28 @@ a{color:#e6b7a8}
   <div class="card"><h3>Pusat Backup Data</h3><p>Backup database dan Storage harus dilakukan melalui fasilitas pencadangan Supabase atau proses ekspor yang memiliki akses aman. Portal tidak menyediakan tombol unduh database penuh dari browser.</p><ol><li>Cadangkan database dan file Storage secara terpisah.</li><li>Simpan salinan di lokasi yang aksesnya dibatasi.</li><li>Uji pemulihan pada proyek uji sebelum digunakan.</li></ol><a href="https://supabase.com/dashboard/project/_/settings/infrastructure" target="_blank" rel="noopener">Buka pengaturan infrastruktur Supabase</a></div>
  </div>
 </section>
+
+<section id="page-finance" class="page-section">
+ <div class="section-head"><h2>Keuangan Organisasi</h2><p>Pencatatan pemasukan, pengeluaran, dan saldo kas Paskibra Rajawali.</p></div>
+ <div id="financeSummary" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px"></div>
+ <div class="card">
+  <h3>Catat Transaksi</h3>
+  <form id="financeForm">
+   <div class="form-grid">
+    <div class="form-group"><label for="financeType">Jenis transaksi</label><select id="financeType" required><option value="pemasukan">Pemasukan</option><option value="pengeluaran">Pengeluaran</option></select></div>
+    <div class="form-group"><label for="financeCategory">Kategori</label><select id="financeCategory" required><option>Iuran anggota</option><option>Kas organisasi</option><option>Dana kegiatan</option><option>Donasi</option><option>Penjualan</option><option>Konsumsi</option><option>Perlengkapan</option><option>Transportasi</option><option>Kebutuhan lomba</option><option>Administrasi</option><option>Lainnya</option></select></div>
+    <div class="form-group"><label for="financeAmount">Nominal (Rp)</label><input id="financeAmount" type="number" min="1" step="1" required placeholder="Contoh: 50000"></div>
+    <div class="form-group"><label for="financeDate">Tanggal transaksi</label><input id="financeDate" type="date" required></div>
+   </div>
+   <div class="form-group"><label for="financeDescription">Keterangan</label><textarea id="financeDescription" rows="2" placeholder="Keterangan transaksi (opsional)"></textarea></div>
+   <button class="btn" type="submit" id="saveFinanceBtn">Simpan Transaksi</button>
+  </form>
+ </div>
+ <div class="card">
+  <div class="section-head"><h3>Riwayat Transaksi</h3><div class="actions"><button class="btn btn-secondary" id="exportFinanceCsv" type="button">Unduh CSV</button><button class="btn btn-secondary" id="refreshFinance" type="button">Muat Ulang</button></div></div>
+  <div id="financeTransactionList">Memuat transaksi...</div>
+ </div>
+</section>
 <section id="page-members" class="page-section">
       <div class="section-head"><h2>Data Anggota</h2></div>
       <div id="memberNotice" class="message hidden"></div>
@@ -1253,6 +1284,21 @@ function isScheduleManager() {
 }
 function isContentManager() {
   return ['pelatih','pembina','ketua','wakil_ketua'].includes(currentRole());
+}
+function currentPosition() {
+  return String(currentProfile?.organization_position_title || '').trim().toLowerCase();
+}
+function isSecretary() {
+  return ['sekretaris','sekertaris'].includes(currentPosition());
+}
+function isTreasurer() {
+  return currentPosition().startsWith('bendahara');
+}
+function canViewAttendanceReport() {
+  return ['pelatih','pembina'].includes(currentRole()) || isSecretary();
+}
+function canManageFinance() {
+  return isContentManager() || isTreasurer();
 }
 
 function showMessage(id,text,type='') {
@@ -1620,6 +1666,8 @@ $('profileForm').addEventListener('submit', async event => {
 function setupRoleMenus() {
   const role = currentRole();
   $('staffNav').classList.toggle('hidden', !['pelatih','pembina'].includes(role));
+  $('secretaryNav')?.classList.toggle('hidden', !isSecretary());
+  $('financeNav')?.classList.toggle('hidden', !canManageFinance());
   $('orgAdminNav')?.classList.toggle('hidden', !canManageOrganization());
 
   $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
@@ -1693,6 +1741,7 @@ const pageNames = {
   materials:'Materi',
   organization:'Bagan Organisasi', orgAdmin:'Pengisian Struktur', notifications:'Notifikasi', archives:'Arsip Organisasi',
   statistics:'Statistik Anggota', attendanceReport:'Rekap Absensi',
+  finance:'Keuangan Bendahara',
   members:'Data Anggota',
   ktaVerify:'Verifikasi KTA',
   galleryAdmin:'Kelola Foto Kegiatan'
@@ -1700,6 +1749,8 @@ const pageNames = {
 
 function showPage(page) {
   if (page === 'adminCenter' && !isContentManager()) return;
+  if (page === 'attendanceReport' && !canViewAttendanceReport()) return;
+  if (page === 'finance' && !canManageFinance()) return;
   if (page === 'galleryAdmin' && !['pelatih','pembina'].includes(currentRole())) return;
   if (page === 'orgAdmin' && !canManageOrganization()) return;
   if (page === 'ktaVerify' && !['pelatih','pembina'].includes(currentRole())) return;
@@ -1731,6 +1782,7 @@ function showPage(page) {
   if (page === 'adminCenter') loadAdminCenter();
   if (page === 'statistics') { loadMembershipStats(); loadMemberAttendanceStats(); }
   if (page === 'attendanceReport') loadAttendanceSummary();
+  if (page === 'finance') loadFinancePage();
 }
 
 document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
@@ -2556,6 +2608,57 @@ $('printAttendanceReport').addEventListener('click',async()=>{
   window.addEventListener('afterprint',()=>document.body.classList.remove('printing-attendance-report'),{once:true});window.print();
  }catch(error){alert('Gagal menyiapkan PDF: '+(error?.message||'Terjadi kesalahan.'));}
  finally{button.disabled=false;button.textContent=original;}
+});
+async function loadFinancePage(){
+ if(!canManageFinance())return;
+ $('financeDate').value=new Date().toISOString().slice(0,10);
+ $('financeTransactionList').textContent='Memuat transaksi...';
+ const summaryResult=await supabaseClient.rpc('get_finance_public_summary');
+ if(summaryResult.error){$('financeSummary').textContent='Gagal memuat ringkasan: '+summaryResult.error.message;}
+ else{
+  const s=summaryResult.data?.[0]||{total_income:0,total_expense:0,balance:0};
+  const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
+  $('financeSummary').innerHTML=[
+   ['Total Pemasukan',s.total_income],['Total Pengeluaran',s.total_expense],['Saldo Kas',s.balance]
+  ].map(([label,value])=>'<div class="card"><div class="muted small">'+label+'</div><div class="stat-number">'+rupiah(value)+'</div></div>').join('');
+ }
+ const {data,error}=await supabaseClient.from('finance_transactions').select('id,transaction_type,category,amount,description,transaction_date,created_at').order('transaction_date',{ascending:false}).order('id',{ascending:false});
+ if(error){$('financeTransactionList').textContent='Gagal memuat transaksi: '+error.message;return;}
+ window.financeRowsCache=data||[];
+ const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
+ $('financeTransactionList').innerHTML=window.financeRowsCache.length?
+  '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>'+
+  window.financeRowsCache.map(x=>'<tr><td>'+escapeHTML(x.transaction_date)+'</td><td>'+escapeHTML(x.transaction_type)+'</td><td>'+escapeHTML(x.category)+'</td><td>'+escapeHTML(x.description||'-')+'</td><td>'+money(x.amount)+'</td></tr>').join('')+
+  '</tbody></table></div>':'<div class="empty">Belum ada transaksi keuangan.</div>';
+}
+$('financeForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!canManageFinance())return alert('Akses keuangan ditolak.');
+ const amount=Number($('financeAmount').value);
+ if(!Number.isFinite(amount)||amount<=0)return alert('Nominal harus lebih dari nol.');
+ const button=$('saveFinanceBtn');button.disabled=true;button.textContent='Menyimpan...';
+ const {error}=await supabaseClient.from('finance_transactions').insert({
+  transaction_type:$('financeType').value,
+  category:$('financeCategory').value,
+  amount,
+  transaction_date:$('financeDate').value,
+  description:$('financeDescription').value.trim(),
+  recorded_by:currentUser.id
+ });
+ button.disabled=false;button.textContent='Simpan Transaksi';
+ if(error)return alert('Gagal menyimpan transaksi: '+error.message);
+ event.target.reset();$('financeDate').value=new Date().toISOString().slice(0,10);
+ await loadFinancePage();alert('Transaksi berhasil disimpan.');
+});
+$('refreshFinance').addEventListener('click',loadFinancePage);
+$('exportFinanceCsv').addEventListener('click',()=>{
+ if(!canManageFinance())return;
+ const rows=window.financeRowsCache||[];
+ if(!rows.length)return alert('Belum ada transaksi untuk diunduh.');
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=['Tanggal,Jenis,Kategori,Keterangan,Nominal',...rows.map(x=>[x.transaction_date,x.transaction_type,x.category,x.description,x.amount].map(quote).join(','))].join('\r\n');
+ const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rekap-keuangan-rajawali.csv';a.click();URL.revokeObjectURL(url);
 });
 async function loadAdminCenter(){
  const {data:people}=await supabaseClient.from('profiles').select('id,full_name').eq('status','approved').order('full_name');
