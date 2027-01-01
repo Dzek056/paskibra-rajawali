@@ -1270,8 +1270,8 @@ function showAuth() {
 function showApp() {
   $('authPage').classList.add('hidden');
   $('app').classList.remove('hidden');
-}
   $('adminCenterNav')?.classList.toggle('hidden',!isContentManager());
+}
 function formatDate(value) {
   if (!value) return '-';
   return new Date(value).toLocaleString('id-ID',{
