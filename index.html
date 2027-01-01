@@ -1295,7 +1295,7 @@ function isTreasurer() {
   return currentPosition().startsWith('bendahara');
 }
 function canViewAttendanceReport() {
-  return ['pelatih','pembina'].includes(currentRole()) || isSecretary();
+  return isContentManager() || isSecretary();
 }
 function canManageFinance() {
   return isContentManager() || isTreasurer();
