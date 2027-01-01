@@ -892,7 +892,7 @@ a{color:#e6b7a8}
           jadwal, pengumuman, materi, dan galeri kegiatan.
         </p>
       </div>
-          <div class="grid" style="margin-top:18px"><div class="card"><h3>Foto Kegiatan</h3><div id="homeGallery"></div></div><div class="card"><h3>Pengumuman Terbaru</h3><div id="homeAnnouncements"></div></div></div>
+          <div class="grid" style="margin-top:18px"><div class="card"><h3>Foto Kegiatan</h3><div id="homeGallery"></div></div><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Pengumuman Terbaru</h3><button id="homeAnnouncementManageBtn" class="btn hidden" type="button" onclick="showPage(\&#39;announcements\&#39;)">Kelola Pengumuman</button></div><div id="homeAnnouncements"></div></div></div>
 </section>
 
     <!-- PROFIL -->
@@ -1678,6 +1678,7 @@ function setupRoleMenus() {
 
   $('addScheduleBtn').classList.toggle('hidden',!isScheduleManager());
   $('addAnnouncementBtn').classList.toggle('hidden',!isAnnouncementManager());
+  $('homeAnnouncementManageBtn')?.classList.toggle('hidden',!isAnnouncementManager());
   $('addMediaBtn').classList.toggle('hidden',!isContentManager());
   $('addArchiveBtn').classList.toggle('hidden',!isContentManager());
 }
