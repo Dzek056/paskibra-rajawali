@@ -2635,14 +2635,54 @@ $('financeAmount').addEventListener('input',()=>{
  const digits=$('financeAmount').value.replace(/\D/g,'');
  $('financeAmount').value=digits?new Intl.NumberFormat('id-ID').format(Number(digits)):'';
 });
-async function downloadFinancePdf(element,filename){
- if(typeof html2pdf==='undefined')throw new Error('Layanan PDF belum berhasil dimuat. Periksa koneksi internet lalu coba lagi.');
- const stage=document.createElement('div');stage.style.cssText='position:fixed;left:0;top:0;width:190mm;background:#fff;opacity:1;visibility:visible;pointer-events:none;z-index:99998;';
- const clone=element.cloneNode(true);clone.style.cssText+=';display:block!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172033!important;';
- stage.appendChild(clone);document.body.appendChild(stage);
- try{await Promise.all(Array.from(clone.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve;})));await new Promise(resolve=>setTimeout(resolve,250));
- await html2pdf().set({margin:[10,10,12,10],filename,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1000},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(clone).save();
- }finally{stage.remove();}
+function downloadFinancePdf(element,filename){
+ const printWindow=window.open('','_blank');
+ if(!printWindow){alert('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini, lalu coba lagi.');return false;}
+ const clone=element.cloneNode(true);
+ clone.querySelectorAll('img').forEach(img=>{
+  const src=img.getAttribute('src');
+  if(src){try{img.src=new URL(src,document.baseURI).href;}catch(e){}}
+ });
+ const title=String(filename||'dokumen-rajawali').replace(/\\.pdf$/i,'');
+ const printStyles=`<style>
+ @page{size:A4 portrait;margin:10mm}
+ *{box-sizing:border-box}
+ html,body{margin:0;padding:0;background:#fff;color:#172033;font-family:Arial,sans-serif}
+ body{padding:0}
+ .finance-pdf{width:190mm!important;max-width:190mm!important;margin:0 auto!important;padding:0!important;background:#fff!important;color:#172033!important;font-family:Arial,sans-serif!important;font-size:10pt!important}
+ .finance-pdf-letterhead{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;border-bottom:3px double #172033!important;padding:0 0 9px!important;margin:0 0 16px!important;text-align:center!important;break-inside:avoid}
+ .finance-pdf-letterhead img{display:block!important;width:62px!important;height:72px!important;object-fit:contain!important;flex:0 0 62px!important}
+ .finance-pdf-letterhead>div{flex:1!important;min-width:0!important}
+ .finance-pdf-letterhead h2{font:bold 12pt Georgia,serif!important;margin:0 0 3px!important}
+ .finance-pdf-letterhead h3{font-size:10pt!important;margin:0 0 3px!important}
+ .finance-pdf-letterhead h1{font:bold 13pt Georgia,serif!important;margin:0 0 4px!important}
+ .finance-pdf-letterhead p{font-size:7pt!important;margin:0!important}
+ .finance-pdf h2.report-title{text-align:center!important;font-size:15pt!important;margin:18px 0!important}
+ .finance-pdf .report-meta{font-size:9pt!important;margin:0 0 12px!important}
+ .finance-pdf table{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important}
+ .finance-pdf th{background:#172b45!important;color:#f4d58b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .finance-pdf th,.finance-pdf td{border:1px solid #cbd3df!important;padding:7px 6px!important;text-align:left!important;overflow-wrap:anywhere!important;vertical-align:top!important}
+ .finance-pdf .amount{text-align:right!important;white-space:nowrap!important}
+ .finance-pdf .signatures{display:flex!important;justify-content:space-around!important;gap:18px!important;margin-top:42px!important;text-align:center!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ .finance-pdf .signatures>div{width:42%!important}
+ .finance-pdf .signature-space{height:55px!important}
+ .finance-pdf .note{font-size:8pt!important;color:#64748b!important;text-align:center!important;margin-top:22px!important}
+ .finance-pdf tr{break-inside:avoid!important;page-break-inside:avoid!important}
+ ${''}
+ </style>`;
+ printWindow.document.open();
+ printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title.replace(/[&<>"]/g,'')+'</title>'+printStyles+'</head><body>'+clone.outerHTML+'</body></html>');
+ printWindow.document.close();
+ const triggerPrint=()=>{
+  const images=Array.from(printWindow.document.images);
+  Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve;}))).then(()=>{
+   printWindow.focus();
+   setTimeout(()=>{try{printWindow.print();}catch(error){alert('Jendela cetak tidak dapat dibuka.');}},350);
+  });
+ };
+ if(printWindow.document.readyState==='complete')triggerPrint();
+ else printWindow.onload=triggerPrint;
+ return true;
 }
 function financePdfStyles(){
  return `<style>
@@ -2683,11 +2723,11 @@ function showFinancePdfPreview(element,filename){
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;';
  const close=document.createElement('button');close.type='button';close.className='btn btn-secondary';close.textContent='Tutup';close.onclick=closeFinancePdfPreview;
  const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='Unduh PDF';
- save.onclick=async()=>{const old=save.textContent;save.disabled=true;save.textContent='Menyiapkan PDF...';try{await downloadFinancePdf(financePdfPreviewElement,financePdfPreviewFilename);closeFinancePdfPreview();}catch(error){alert('PDF gagal dibuat: '+(error?.message||error));}finally{if(document.body.contains(save)){save.disabled=false;save.textContent=old;}}};
+ save.onclick=()=>{save.disabled=true;const opened=downloadFinancePdf(financePdfPreviewElement,financePdfPreviewFilename);if(opened)closeFinancePdfPreview();else save.disabled=false;};
  actions.append(close,save);bar.append(heading,actions);
  const viewport=document.createElement('div');viewport.style.cssText='flex:1;min-height:0;overflow:auto;background:#687080;border-radius:10px;padding:14px;display:flex;justify-content:center;align-items:flex-start;';
- const page=document.createElement('div');page.style.cssText='background:#fff;box-shadow:0 5px 24px rgba(0,0,0,.3);width:min(100%,210mm);min-height:297mm;padding:10mm;overflow:visible;';
- const clone=element.cloneNode(true);clone.style.width='100%';clone.style.padding='0';clone.style.margin='0';page.appendChild(clone);viewport.appendChild(page);
+ const page=document.createElement('div');page.style.cssText='box-sizing:border-box;flex:0 0 210mm;background:#fff;box-shadow:0 5px 24px rgba(0,0,0,.3);width:210mm;min-height:297mm;padding:10mm;overflow:visible;';
+ const clone=element.cloneNode(true);clone.style.width='190mm';clone.style.maxWidth='190mm';clone.style.padding='0';clone.style.margin='0 auto';page.appendChild(clone);viewport.appendChild(page);
  modal.append(bar,viewport);modal.addEventListener('click',event=>{if(event.target===modal)closeFinancePdfPreview();});
  document.body.appendChild(modal);
 }
