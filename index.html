@@ -2597,6 +2597,7 @@ async function loadFinancePage(){
  if(!canViewFinance())return;
  $('financeEntryCard')?.classList.toggle('hidden',!canManageFinance());
  $('financeDate').value=new Date().toISOString().slice(0,10);
+ $('financeDayFilter').value=new Date().toISOString().slice(0,10);
  $('financeTransactionList').textContent='Memuat transaksi...';
  const summaryResult=await supabaseClient.rpc('get_finance_public_summary');
  if(summaryResult.error){$('financeSummary').textContent='Gagal memuat ringkasan: '+summaryResult.error.message;}
@@ -2636,7 +2637,7 @@ $('financeAmount').addEventListener('input',()=>{
 });
 async function downloadFinancePdf(element,filename){
  if(typeof html2pdf==='undefined')throw new Error('Layanan PDF belum berhasil dimuat. Periksa koneksi internet lalu coba lagi.');
- const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-12000px;top:0;width:190mm;background:#fff;z-index:-1;';
+ const stage=document.createElement('div');stage.style.cssText='position:fixed;left:0;top:0;width:190mm;background:#fff;opacity:.01;pointer-events:none;z-index:-1;';
  const clone=element.cloneNode(true);clone.style.cssText+=';display:block!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172033!important;';
  stage.appendChild(clone);document.body.appendChild(stage);
  try{await Promise.all(Array.from(clone.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve;})));await new Promise(resolve=>setTimeout(resolve,250));
