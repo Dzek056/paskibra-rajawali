@@ -1199,9 +1199,9 @@ a{color:#e6b7a8}
    <button class="btn" type="submit" id="saveFinanceBtn">Simpan Transaksi</button>
   </form>
  </div>
- <div class="card">
-  <div class="section-head"><h3>Riwayat Transaksi</h3><div class="actions"><button class="btn btn-secondary" id="exportFinanceCsv" type="button">Unduh CSV</button><button class="btn btn-secondary" id="exportFinancePdf" type="button">Unduh Rekap PDF</button><button class="btn btn-secondary" id="refreshFinance" type="button">Muat Ulang</button></div></div>
-  <div id="financeTransactionList">Memuat transaksi...</div>
+ <div class="card"><div class="section-head"><h3>Detail Transaksi</h3><div class="actions"><button class="btn btn-secondary" id="exportFinanceCsv" type="button">Unduh Detail CSV</button><button class="btn btn-secondary" id="refreshFinance" type="button">Muat Ulang</button></div></div>
+<div class="form-grid" style="margin-bottom:14px"><div class="form-group"><label for="financePeriodMode">Lihat berdasarkan</label><select id="financePeriodMode"><option value="day">Per hari</option><option value="month">Per bulan</option><option value="year">Per tahun</option></select></div><div class="form-group" id="financeDayWrap"><label for="financeDayFilter">Tanggal</label><input id="financeDayFilter" type="date"></div><div class="form-group hidden" id="financeMonthWrap"><label for="financeMonthFilter">Bulan</label><input id="financeMonthFilter" type="month"></div><div class="form-group hidden" id="financeYearWrap"><label for="financeYearFilter">Tahun</label><input id="financeYearFilter" type="number" min="2000" max="2100" placeholder="Contoh: 2027"></div></div><div id="financeTransactionList">Memuat transaksi...</div></div>
+<div class="card"><div class="section-head"><h3>Rekap Keuangan</h3><button class="btn" id="exportFinancePdf" type="button">Lihat Rekap & Unduh PDF</button></div><p class="muted small">Rekap mencakup seluruh transaksi; detail di atas dapat dilihat per hari, bulan, atau tahun.</p><div id="financeRecapSummary"></div></div>
  </div>
 </section>
 <section id="page-members" class="page-section">
@@ -2582,14 +2582,15 @@ function exportAttendanceCsv(){
 }
 $('exportAttendanceCsv').addEventListener('click',exportAttendanceCsv);
 $('printAttendanceReport').addEventListener('click',async()=>{
- const button=$('printAttendanceReport');if(button.disabled)return;
- button.disabled=true;const original=button.textContent;button.textContent='Menyiapkan PDF...';
+ const button=$('printAttendanceReport');if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent='Menyiapkan pratinjau...';
  try{
   if(!attendanceAllDetailCache.length)await loadAttendanceSummary();else renderAttendanceFiltered();
   if(!attendanceDetailCache.length){alert('Tidak ada data absensi pada filter yang dipilih.');return;}
-  document.body.classList.add('printing-attendance-report');
-  window.addEventListener('afterprint',()=>document.body.classList.remove('printing-attendance-report'),{once:true});window.print();
- }catch(error){alert('Gagal menyiapkan PDF: '+(error?.message||'Terjadi kesalahan.'));}
+  const wrapper=document.createElement('div');wrapper.className='finance-pdf';wrapper.innerHTML=financePdfStyles()+financePdfLetterhead()+'<h2 class="report-title">REKAPITULASI ABSENSI</h2><p class="report-meta">Dicetak: '+new Date().toLocaleDateString('id-ID')+'</p>';
+  wrapper.appendChild($('attendanceTotals').cloneNode(true));wrapper.appendChild($('attendanceSummary').cloneNode(true));
+  const signatures=document.createElement('div');signatures.className='signatures';signatures.innerHTML='<div>Pelatih<div class="signature-space"></div>( ____________________ )</div><div>Ketua<div class="signature-space"></div>( ____________________ )</div><div>Wakil Ketua<div class="signature-space"></div>( ____________________ )</div>';wrapper.appendChild(signatures);
+  showFinancePdfPreview(wrapper,'rekap-absensi-paskibra-rajawali.pdf');
+ }catch(error){alert('Gagal menyiapkan pratinjau PDF absensi: '+(error?.message||'Terjadi kesalahan.'));}
  finally{button.disabled=false;button.textContent=original;}
 });
 async function loadFinancePage(){
@@ -2609,12 +2610,19 @@ async function loadFinancePage(){
  const {data,error}=await supabaseClient.from('finance_transactions').select('id,transaction_type,category,amount,description,transaction_date,created_at').order('transaction_date',{ascending:false}).order('id',{ascending:false});
  if(error){$('financeTransactionList').textContent='Gagal memuat transaksi: '+error.message;return;}
  window.financeRowsCache=data||[];
+ renderFinanceTransactions();
+ const all=window.financeRowsCache,income=all.filter(x=>x.transaction_type==='pemasukan').reduce((s,x)=>s+Number(x.amount||0),0),expense=all.filter(x=>x.transaction_type==='pengeluaran').reduce((s,x)=>s+Number(x.amount||0),0);
  const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
- $('financeTransactionList').innerHTML=window.financeRowsCache.length?
-  '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th><th>Bukti</th></tr></thead><tbody>'+
-  window.financeRowsCache.map(x=>'<tr><td>'+escapeHTML(x.transaction_date)+'</td><td>'+escapeHTML(x.transaction_type)+'</td><td>'+escapeHTML(x.category)+'</td><td>'+escapeHTML(x.description||'-')+'</td><td>'+money(x.amount)+'</td><td><button class="btn btn-secondary btn-sm" type="button" data-finance-receipt="'+escapeHTML(x.id)+'">Unduh Bukti PDF</button></td></tr>').join('')+
-  '</tbody></table></div>':'<div class="empty">Belum ada transaksi keuangan.</div>';
+ $('financeRecapSummary').innerHTML='<div class="grid"><div class="card"><div class="muted small">Total pemasukan</div><div class="stat-number">'+money(income)+'</div></div><div class="card"><div class="muted small">Total pengeluaran</div><div class="stat-number">'+money(expense)+'</div></div><div class="card"><div class="muted small">Saldo kas</div><div class="stat-number">'+money(income-expense)+'</div></div></div>';
 }
+function renderFinanceTransactions(){
+ const mode=$('financePeriodMode')?.value||'day',day=$('financeDayFilter')?.value||'',month=$('financeMonthFilter')?.value||'',year=String($('financeYearFilter')?.value||'').trim();
+ $('financeDayWrap')?.classList.toggle('hidden',mode!=='day');$('financeMonthWrap')?.classList.toggle('hidden',mode!=='month');$('financeYearWrap')?.classList.toggle('hidden',mode!=='year');
+ const rows=(window.financeRowsCache||[]).filter(x=>{const d=String(x.transaction_date||'');if(mode==='day')return !day||d===day;if(mode==='month')return !month||d.slice(0,7)===month;return !year||d.slice(0,4)===year;});
+ const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
+ $('financeTransactionList').innerHTML=rows.length?'<p class="muted small">Menampilkan '+rows.length+' transaksi.</p><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th><th>Bukti</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHTML(x.transaction_date)+'</td><td>'+escapeHTML(x.transaction_type)+'</td><td>'+escapeHTML(x.category)+'</td><td>'+escapeHTML(x.description||'-')+'</td><td>'+money(x.amount)+'</td><td><button class="btn btn-secondary btn-sm" type="button" data-finance-receipt="'+escapeHTML(x.id)+'">Lihat Bukti PDF</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Tidak ada transaksi pada periode yang dipilih.</div>';
+}
+$('financePeriodMode').addEventListener('change',renderFinanceTransactions);$('financeDayFilter').addEventListener('change',renderFinanceTransactions);$('financeMonthFilter').addEventListener('change',renderFinanceTransactions);$('financeYearFilter').addEventListener('input',renderFinanceTransactions);
 function formatFinanceAmount(value){
  const digits=String(value??'').replace(/\D/g,'');
  return digits?Number(digits):0;
@@ -2628,13 +2636,12 @@ $('financeAmount').addEventListener('input',()=>{
 });
 async function downloadFinancePdf(element,filename){
  if(typeof html2pdf==='undefined')throw new Error('Layanan PDF belum berhasil dimuat. Periksa koneksi internet lalu coba lagi.');
- await html2pdf().set({
-  margin:[12,12,14,12],filename,
-  image:{type:'jpeg',quality:0.98},
-  html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false},
-  jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-  pagebreak:{mode:['css','legacy']}
- }).from(element).save();
+ const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-12000px;top:0;width:190mm;background:#fff;z-index:-1;';
+ const clone=element.cloneNode(true);clone.style.cssText+=';display:block!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#172033!important;';
+ stage.appendChild(clone);document.body.appendChild(stage);
+ try{await Promise.all(Array.from(clone.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve;})));await new Promise(resolve=>setTimeout(resolve,250));
+ await html2pdf().set({margin:[10,10,12,10],filename,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1000},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(clone).save();
+ }finally{stage.remove();}
 }
 function financePdfStyles(){
  return `<style>
