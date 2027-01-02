@@ -2643,7 +2643,7 @@ function downloadFinancePdf(element,filename){
   const src=img.getAttribute('src');
   if(src){try{img.src=new URL(src,document.baseURI).href;}catch(e){}}
  });
- const title=String(filename||'dokumen-rajawali').replace(/\\.pdf$/i,'');
+ const title=String(filename||'dokumen-rajawali').replace(/\.pdf$/i,'');
  const printStyles=`<style>
  @page{size:A4 portrait;margin:10mm}
  *{box-sizing:border-box}
